@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Núcleo compartilhado do domínio: sem dependência de EF Core, de ASP.NET
+       ou de qualquer módulo. Princípio arquitetural nº 3. -->
+
+</Project>

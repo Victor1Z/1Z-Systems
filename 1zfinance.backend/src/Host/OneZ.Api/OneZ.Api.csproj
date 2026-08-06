@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+    <PackageReference Include="Scalar.AspNetCore" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <!-- Regra de dependência da cebola: a Api referencia .Application (os tipos que os
+       Controllers manipulam) e .Ioc (o registro). NUNCA .Infra.Data — nenhum Controller deve
+       conseguir escrever o nome de um DbContext. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\BuildingBlocks\OneZ.SharedKernel\OneZ.SharedKernel.csproj" />
+    <ProjectReference Include="..\..\Modules\Core\OneZ.Core.Application\OneZ.Core.Application.csproj" />
+    <ProjectReference Include="..\..\Modules\Core\OneZ.Core.Infra.CrossCutting.Ioc\OneZ.Core.Infra.CrossCutting.Ioc.csproj" />
+    <ProjectReference Include="..\..\Modules\Finance\OneZ.Finance.Application\OneZ.Finance.Application.csproj" />
+    <ProjectReference Include="..\..\Modules\Finance\OneZ.Finance.Infra.CrossCutting.Ioc\OneZ.Finance.Infra.CrossCutting.Ioc.csproj" />
+  </ItemGroup>
+
+</Project>

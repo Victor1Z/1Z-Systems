@@ -1,0 +1,26 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: onez-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: onez
+      POSTGRES_USER: onez
+      POSTGRES_PASSWORD: onez
+      # Colação e locale pt-BR: relatórios ordenam por descrição com acento.
+      LANG: pt_BR.UTF-8
+    ports:
+      - "5432:5432"
+    volumes:
+      - onez-dados:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U onez -d onez"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  onez-dados:
+
+# Os schemas `core` e `finance` NÃO são criados aqui — quem os cria são as migrations
+# do EF Core, que já emitem `CREATE SCHEMA IF NOT EXISTS`. Ver README §Como subir o banco.

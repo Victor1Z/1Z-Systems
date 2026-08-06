@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\OneZ.Core.Domain\OneZ.Core.Domain.csproj" />
+  </ItemGroup>
+
+  <!-- Camada de aplicação: casos de uso e contratos de entrada/saída.
+       Não referencia EF Core, ASP.NET nem OneZ.Core.Infra.Data — a persistência entra por
+       interface declarada aqui ou no Domain, e é o projeto .Ioc que amarra as duas pontas. -->
+
+</Project>

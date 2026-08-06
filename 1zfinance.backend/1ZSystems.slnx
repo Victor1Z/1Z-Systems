@@ -1,0 +1,23 @@
+<Solution>
+  <Folder Name="/src/" />
+  <Folder Name="/src/BuildingBlocks/">
+    <Project Path="src/BuildingBlocks/OneZ.Infra.CrossCutting/OneZ.Infra.CrossCutting.csproj" />
+    <Project Path="src/BuildingBlocks/OneZ.SharedKernel/OneZ.SharedKernel.csproj" />
+  </Folder>
+  <Folder Name="/src/Host/">
+    <Project Path="src/Host/OneZ.Api/OneZ.Api.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/" />
+  <Folder Name="/src/Modules/Core/">
+    <Project Path="src/Modules/Core/OneZ.Core.Domain/OneZ.Core.Domain.csproj" />
+    <Project Path="src/Modules/Core/OneZ.Core.Application/OneZ.Core.Application.csproj" />
+    <Project Path="src/Modules/Core/OneZ.Core.Infra.Data/OneZ.Core.Infra.Data.csproj" />
+    <Project Path="src/Modules/Core/OneZ.Core.Infra.CrossCutting.Ioc/OneZ.Core.Infra.CrossCutting.Ioc.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Finance/">
+    <Project Path="src/Modules/Finance/OneZ.Finance.Domain/OneZ.Finance.Domain.csproj" />
+    <Project Path="src/Modules/Finance/OneZ.Finance.Application/OneZ.Finance.Application.csproj" />
+    <Project Path="src/Modules/Finance/OneZ.Finance.Infra.Data/OneZ.Finance.Infra.Data.csproj" />
+    <Project Path="src/Modules/Finance/OneZ.Finance.Infra.CrossCutting.Ioc/OneZ.Finance.Infra.CrossCutting.Ioc.csproj" />
+  </Folder>
+</Solution>

@@ -1,0 +1,58 @@
+@import 'tailwindcss';
+
+/*
+ * Identidade visual do 1Z Systems (Etapa 1 do roadmap).
+ * Tokens centralizados aqui — nenhum componente deve usar cor literal.
+ * Tailwind CSS foi decidido em D-005: sem biblioteca de componentes prontos.
+ */
+@theme {
+  --color-marca-50: #f0fdfa;
+  --color-marca-100: #ccfbf1;
+  --color-marca-200: #99f6e4;
+  --color-marca-300: #5eead4;
+  --color-marca-400: #2dd4bf;
+  --color-marca-500: #14b8a6;
+  --color-marca-600: #0d9488;
+  --color-marca-700: #0f766e;
+  --color-marca-800: #115e59;
+  --color-marca-900: #134e4a;
+
+  /* Semântica financeira — entrada e saída de dinheiro. */
+  --color-receita: #059669;
+  --color-receita-suave: #ecfdf5;
+  --color-despesa: #dc2626;
+  --color-despesa-suave: #fef2f2;
+  --color-transferencia: #6366f1;
+  --color-transferencia-suave: #eef2ff;
+
+  /* Status de lançamento (D-019 — 6 status). */
+  --color-status-prevista: #64748b;
+  --color-status-pendente: #d97706;
+  --color-status-paga: #059669;
+  --color-status-recebida: #059669;
+  --color-status-atrasada: #dc2626;
+  --color-status-cancelada: #94a3b8;
+
+  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: ui-monospace, 'Cascadia Mono', 'Segoe UI Mono', monospace;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    @apply bg-slate-50 text-slate-800 antialiased;
+    font-family: var(--font-sans);
+  }
+
+  /* Valores monetários sempre alinhados por dígito. */
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-marca-600;
+  }
+}

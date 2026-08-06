@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\OneZ.Core.Application\OneZ.Core.Application.csproj" />
+    <ProjectReference Include="..\OneZ.Core.Infra.Data\OneZ.Core.Infra.Data.csproj" />
+  </ItemGroup>
+
+  <!-- Composition root do módulo Core. É o ÚNICO projeto que enxerga Application e Infra.Data
+       ao mesmo tempo — é aqui que a interface encontra a implementação. O Host referencia este
+       projeto, não o Infra.Data. -->
+
+</Project>

@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\OneZ.Finance.Application\OneZ.Finance.Application.csproj" />
+    <ProjectReference Include="..\OneZ.Finance.Infra.Data\OneZ.Finance.Infra.Data.csproj" />
+  </ItemGroup>
+
+  <!-- Composition root do módulo Finance. Ver comentário em OneZ.Core.Infra.CrossCutting.Ioc. -->
+
+</Project>

@@ -1,0 +1,297 @@
+# 1Z Systems — Backend
+
+Monólito modular em .NET 10 / EF Core 10 / PostgreSQL, conforme [[02 - Stack Tecnológica]] e
+[[01 - Arquitetura Modular]] do vault.
+
+**Estado atual: entidades + migration inicial dos dois schemas, sobre a estrutura de camadas
+completa.** As camadas `Application` existem e estão vazias — não há casos de uso, endpoints de
+negócio nem autenticação ainda. O único endpoint é `GET /saude`.
+
+## Arquitetura
+
+**Onion Architecture aplicada dentro de cada módulo, com Api única no host.** São dois eixos
+sobrepostos, e vale não confundi-los:
+
+- **Monólito modular** (D-001) é o eixo *vertical*: `Core` e `Finance` não se enxergam.
+- **Onion** é o eixo *horizontal* dentro de cada módulo: a dependência sempre aponta para
+  dentro, em direção ao `Domain`.
+
+```
+                 Api  (Host)
+                  │
+     ┌────────────┴────────────┐
+     ▼                         ▼
+Application  ◄──────────  Infra.CrossCutting.Ioc
+     │                         │
+     ▼                         ▼
+  Domain  ◄──────────────  Infra.Data
+```
+
+| Camada | Contém | Pode referenciar |
+|---|---|---|
+| `OneZ.<Modulo>.Domain` | entidades, enums, regras, contratos de repositório | SharedKernel |
+| `OneZ.<Modulo>.Application` | casos de uso, contratos de entrada/saída | Domain |
+| `OneZ.<Modulo>.Infra.Data` | `DbContext`, mappings, migrations, repositórios | Domain, Infra.CrossCutting |
+| `OneZ.<Modulo>.Infra.CrossCutting.Ioc` | registro no contêiner de DI | Application **e** Infra.Data |
+| `OneZ.Api` (host) | Controllers, Models, pipeline HTTP | Application, Ioc, SharedKernel |
+
+> **A regra que dá sentido ao projeto `.Ioc`:** a Api **não referencia nenhum `Infra.Data`** —
+> nenhum Controller consegue escrever o nome de um `DbContext`. O `.Ioc` é o único projeto onde
+> interface e implementação se encontram.
+>
+> Hoje isso é convenção, não garantia: o `ProjectReference` do `.Ioc` para o `.Infra.Data` é
+> transitivo, então o compilador ainda aceitaria a violação. Um teste de arquitetura
+> (NetArchTest) fecharia a porta — está nos próximos passos.
+
+`GET /saude` é o exemplo de ponta a ponta dessa regra: o host precisa saber se os schemas estão
+migrados, mas não pode tocar num `DbContext`. Cada módulo implementa `IDiagnosticoDoModulo`
+(SharedKernel) no seu `Infra.Data`, registra no `.Ioc`, e o `SaudeController` injeta
+`IEnumerable<IDiagnosticoDoModulo>` — módulo novo aparece na resposta sem alterar o controller.
+
+## Estrutura
+
+```
+1zfinance.backend/
+├── 1ZSystems.slnx
+├── docker-compose.yml            PostgreSQL de desenvolvimento
+├── Directory.Build.props         net10.0, nullable, implicit usings
+├── Directory.Packages.props      versões centralizadas dos pacotes
+└── src/
+    ├── BuildingBlocks/
+    │   ├── OneZ.SharedKernel/        EntidadeBase, IPertenceAoUsuario, IExclusaoLogica,
+    │   │                             IUsuarioAtual, IRelogio, ExcecaoDeDominio,
+    │   │                             IDiagnosticoDoModulo
+    │   └── OneZ.Infra.CrossCutting/  convenção snake_case, enum→varchar+CHECK
+    ├── Modules/
+    │   ├── Core/                     schema core.*
+    │   │   ├── OneZ.Core.Domain/                    Entidades, Enums, Repositorios
+    │   │   ├── OneZ.Core.Application/               CasosDeUso, Contratos, Abstracoes
+    │   │   ├── OneZ.Core.Infra.Data/                Persistencia, Repositorios, Diagnostico
+    │   │   └── OneZ.Core.Infra.CrossCutting.Ioc/    RegistroDoModuloCore
+    │   └── Finance/                  schema finance.* — mesmas quatro camadas
+    └── Host/
+        └── OneZ.Api/
+            ├── Program.cs            só composição: pipeline + registro dos módulos
+            ├── Autenticacao/         UsuarioAtualDaRequisicao
+            ├── Controllers/          SaudeController
+            └── Models/               agrupado por área de negócio
+                ├── Comum/            Envelope<T>
+                ├── Diagnostico/
+                ├── Usuarios/ Autenticacao/ Notificacoes/ Arquivos/        ← Core
+                └── Contas/ Categorias/ Transacoes/ Cartoes/ Faturas/
+                    Orcamentos/ Recorrencias/ Metas/                       ← Finance
+```
+
+As pastas de área em `Models/` estão vazias (com `.gitkeep`) — são o lugar reservado dos
+request/response de cada recurso, preenchidas conforme os endpoints entram. O mesmo vale para
+`CasosDeUso/`, `Contratos/` e `Abstracoes/` em cada `Application`, e `Repositorios/` no `Domain`
+e no `Infra.Data`.
+
+### Por que a Api é única, e não uma por módulo
+
+O que um módulo publica é **serviço** (`Application`) e **registro** (`Ioc`) — não transporte
+HTTP. Uma só camada de entrada evita duplicar pipeline, versionamento e tratamento de erro em
+cada módulo, e o roteamento `/api/v1/<modulo>/<recurso>` já mantém a separação visível na URL.
+
+O custo é real e vale registrar: o host passa a conhecer todos os módulos, e a fronteira entre
+eles, nessa camada, é sustentada pela pasta e pela convenção de nomes — não pelo compilador.
+Extrair um módulo para serviço próprio depois exige mover os seus Controllers e Models junto.
+
+> **Desvio consciente da nota de arquitetura:** o vault põe o núcleo em
+> `BuildingBlocks/OneZ.Authentication`, `OneZ.Notifications` e `OneZ.Files`. As entidades do
+> núcleo (`usuario`, `notificacao`, `arquivo`, `auditoria`) compartilham um único schema e um
+> único `DbContext`; espalhá-las por três projetos quebraria a migration em três históricos sobre
+> a mesma tabela de usuário. Ficaram em `Modules/Core`, com a mesma fronteira pública.
+
+## Entidades
+
+### `core.*` — 13 tabelas
+
+| Tabela | Papel |
+|---|---|
+| `usuario` | Dono de todos os dados. É o alvo do isolamento por usuário |
+| `preferencia_usuario` | Chave/valor de configuração, aberto por módulo |
+| `modulo` · `usuario_modulo` | Sistema de ativação de módulos (princípio nº 10) |
+| `notificacao` | Notificação interna alimentada por eventos dos módulos |
+| `arquivo` | Serviço de arquivos compartilhado (anexos vivem aqui) |
+| `log_auditoria` | Histórico genérico: valor anterior/posterior em `jsonb`, IP, dispositivo |
+| `sessao` | Refresh token **hasheado**, revogável e rotacionável |
+| `permissao` · `papel` · `papel_permissao` · `usuario_papel` | Modelo de permissões |
+| `feriado` | Calendário nacional exigido por **D-007** |
+
+### `finance.*` — 11 tabelas
+
+`conta` · `categoria` · `cartao` · `fatura` · `recorrencia` · `recorrencia_excecao` ·
+`parcelamento` · `transacao` · `transacao_anexo` · `orcamento` · `meta_financeira`
+
+Sem `transferencia`: é um par de linhas em `transacao` (**D-017**). Sem `saldo_atual`: sempre
+calculado (**D-018**). Sem `moeda`: não há multimoeda no MVP (**D-020**).
+
+## Decisões de implementação
+
+### Enums viram `varchar` + `CHECK`, com o valor em PascalCase
+
+O checklist recomenda `varchar` + `CHECK` em vez de `ENUM` nativo (adicionar valor novo vira
+migration trivial). Adotado — e o valor gravado é o **nome do enum C#**: `'Despesa'`,
+`'Prevista'`, `'TransferenciaSaida'`.
+
+O checklist sugeria `snake_case` minúsculo (`transferencia_saida`), mas os exemplos de payload de
+[[02 - Stack Tecnológica]] e os tipos já escritos em
+`1zfinance.frontend/src/modules/finance/types/index.ts` usam PascalCase. Gravar a mesma string em
+banco, C# e JSON elimina uma camada de tradução — e uma camada de tradução é onde os três
+vocabulários se desalinham com o tempo.
+
+A expressão do `CHECK` é **derivada do enum C#** (`EnumComoTexto.ExpressaoCheck<T>`), então
+acrescentar um valor no enum sem gerar migration faz o modelo divergir do banco de forma
+detectável, em vez de silenciosa.
+
+### `snake_case` por convenção, nome de tabela explícito
+
+Colunas, PKs, FKs e índices são convertidos em `NomenclaturaSnakeCase`. Nome de tabela é
+declarado à mão em cada configuração (`ToTable("transacao", "finance")`) para o schema ficar
+visível no arquivo da entidade.
+
+### Um `DbContext` por módulo, com FK real entre schemas
+
+`CoreDbContext` e `FinanceDbContext` têm históricos de migration separados
+(`core.__historico_migracoes`, `finance.__historico_migracoes`), o que permite extrair um módulo
+para banco próprio depois.
+
+O checklist pede FK de verdade para `core.usuario`. Para ter as duas coisas, o Finance mapeia
+sombras de `core.usuario` e `core.arquivo` (`Persistencia/Referencias/ReferenciasDoNucleo.cs`)
+com `ExcludeFromMigrations()`: o banco ganha a FK, a migration do Finance não cria as tabelas do
+núcleo, e o **domínio** do Finance continua sem referência ao assembly do Core — só um `Guid`.
+
+**Consequência: as migrations do Core rodam antes das do Finance.**
+
+### Isolamento por usuário no modelo, não na query
+
+Filtro global (`HasQueryFilter`) em toda entidade com `usuario_id`, mais o filtro de exclusão
+lógica em `transacao`. É a resposta ao risco R-07 (IDOR): buscar por id de outro usuário devolve
+"não encontrado" mesmo que o `Where` seja esquecido. Com `IUsuarioAtual.Id` nulo (job, migration,
+seed) o filtro fica inerte.
+
+`usuario`, `modulo` e `feriado` ficam de fora — o login precisa buscar por e-mail antes de haver
+usuário autenticado, e os outros dois são dados globais.
+
+### Chave primária gerada em C#, não por `gen_random_uuid()`
+
+O checklist propõe `DEFAULT gen_random_uuid()`. A implementação usa `Guid.CreateVersion7()` no
+construtor da entidade: UUIDv7 é ordenado por tempo, o que dá localidade de índice muito melhor
+que o v4 aleatório numa tabela que vai crescer por data. O efeito prático aparece exatamente em
+`finance.transacao`, a maior tabela do sistema.
+
+Se um `INSERT` manual sem id for necessário depois, basta adicionar o `DEFAULT` na coluna.
+
+### `CHECK` além dos pedidos no checklist
+
+Os do checklist estão todos lá (`num_nonnulls(conta_id, cartao_id) = 1` em `transacao` e
+`parcelamento`, dias de cartão entre 1 e 31, `uq_orcamento_categoria_mes`). Foram acrescentados:
+
+| Constraint | Por quê |
+|---|---|
+| `ck_transacao_liquidacao_coerente` | Status `Paga`/`Recebida` exige `data_liquidacao` **e** `valor_efetivo`; status ativo não liquidado não pode ter nenhum dos dois. Sem isso o saldo somaria "paga sem valor". `Cancelada` fica fora das duas exigências — D-019 permite cancelar transação já liquidada, e o registro conserva o que de fato aconteceu |
+| `ck_transacao_par_de_transferencia` | `transferencia_id` preenchido ⇔ tipo é uma das duas pontas (D-017) |
+| `ck_transacao_transferencia_sem_categoria` | Transferência categorizada apareceria como gasto no relatório (D-011) |
+| `ck_transacao_parcela_coerente` | `numero_parcela`/`total_parcelas` andam juntos e coerentes |
+| `ck_recorrencia_encerramento_coerente` | `SemTermino` sem data/quantidade; `AteData` com data; `PorQuantidade` com quantidade > 0 |
+| `ck_fatura_mes_referencia_dia_um`, `ck_orcamento_mes_referencia_dia_um` | `mes_referencia` é sempre dia 1 — sem isso o índice único do mês não protege nada |
+| `ck_categoria_cor_hex` | Cor no formato `#RRGGBB`, que é como o frontend a consome |
+
+### Índices
+
+Todos os do checklist, mais: `ix_transacao_categoria_competencia` (relatório por categoria),
+`ix_transacao_parcelamento`, `ix_recorrencia_geracao_pendente` (`ativa, proxima_execucao` — a
+varredura do job de geração), `ix_feriado_data`, `ux_sessao_refresh_token`.
+
+`ux_recorrencia_ocorrencia` é único e **filtrado** em `(recorrencia_id, data_competencia) WHERE
+recorrencia_id IS NOT NULL`. É ele — e não o contador da recorrência — que garante a idempotência
+do job de geração (D-003): rodar duas vezes, ou duas instâncias em paralelo, não duplica nada.
+
+## Divergências resolvidas entre o vault e o frontend
+
+Onde a documentação e o código do frontend discordavam, o critério foi: **o que já está escrito e
+tipado no frontend vence**, porque mudar o backend agora é mais barato que mudar as telas.
+
+| Ponto | Vault | Frontend | Adotado |
+|---|---|---|---|
+| `Parcelamento.Status` | `ativo · quitado · cancelado` | `EmAndamento · Concluido · Cancelado` | Frontend |
+| `Transacao.CategoriaId` | `NOT NULL` | nullable | **Nullable** — transferência não tem categoria, e um `NOT NULL` impediria o par de D-017 de existir |
+| `Transacao.FormaPagamento` | `NOT NULL` | nullable | Nullable — ocorrência prevista de recorrência nasce sem forma de pagamento definida |
+| `Recorrencia.CategoriaId` / `ProximaExecucao` | `NOT NULL` | nullable | Nullable — `proxima_execucao` fica nula quando a série encerra |
+| `Categoria.Cor` | opcional | `string` não-nulo | Nullable no banco, com `CHECK` de formato |
+
+Nenhuma delas altera decisão registrada (D-001 a D-021). Vale confirmar a segunda linha: se a
+intenção era mesmo exigir categoria em receita/despesa, isso vira validação de aplicação com
+mensagem amigável, não `CHECK` — o import de OFX precisa aceitar transação sem categoria até a
+etapa de confirmação.
+
+## Acréscimos ao modelo documentado
+
+| Tabela | Por que existe |
+|---|---|
+| `core.sessao` | [[02 - Stack Tecnológica]] exige "sessões revogáveis", e um JWT não é revogável antes de expirar. Guarda o **hash** do refresh token |
+| `core.usuario_papel` | O vault define `Permissao`, `Papel` e `PapelPermissao`, mas não como atribuir um papel a alguém — sem esta tabela o modelo não fecha |
+| `core.feriado` | Exigido por **D-007**. Fica em `core` (e não em `finance`) porque 1Z Tasks e 1Z Calendar vão precisar do mesmo calendário |
+| `core.log_auditoria` | Materializa a regra 4 ("histórico de alterações") e o serviço de auditoria, de forma genérica em vez de uma tabela de histórico por entidade |
+
+## Lacunas que continuam abertas
+
+1. **Origem dos feriados nacionais** — a tabela existe, a fonte de dados não foi decidida
+   (manutenção manual, biblioteca ou API externa). Gap aberto pelo próprio D-007.
+2. **`Notificacao.Tipo` e categoria compartilhada (L-02)** — sem vocabulário definido. `Tipo`
+   ficou texto livre de propósito: o núcleo não conhece o vocabulário de cada módulo.
+3. **Escopo de edição de série (L-10)** — `somenteEsta | estaEProximas | todaSerie` é contrato de
+   API, entra com os endpoints.
+4. **Cartão (L-03, L-04)** — pagamento parcial de fatura, rotativo, limite disponível e estorno de
+   compra faturada seguem em aberto. Não bloqueiam: cartão é Etapa 3 (D-016).
+
+> **L-06 fechada em 2026-08-03 (D-022):** `Orcamento.TipoCalculo` = `Realizado | Comprometido`.
+> `Comprometido` é o padrão em `Orcamento.Criar` — é o que mostra o estouro antes de acontecer.
+> Era a última lacuna que travava o seed de dados.
+
+## Como subir o banco e aplicar as migrations
+
+```bash
+cd 1zfinance.backend
+
+docker compose up -d postgres
+
+dotnet tool restore
+
+# A ordem importa: o Finance tem FK para core.usuario.
+dotnet dotnet-ef database update --context CoreDbContext    --project src/Modules/Core/OneZ.Core.Infra.Data
+dotnet dotnet-ef database update --context FinanceDbContext --project src/Modules/Finance/OneZ.Finance.Infra.Data
+```
+
+Conexão em tempo de projeto: variável `ONEZ_CONEXAO`, com fallback para
+`Host=localhost;Port=5432;Database=onez;Username=onez;Password=onez` (mesma do compose).
+Em tempo de execução: `ConnectionStrings:OneZ`.
+
+Gerar o SQL sem aplicar, para revisão:
+
+```bash
+dotnet dotnet-ef migrations script --context FinanceDbContext --project src/Modules/Finance/OneZ.Finance.Infra.Data --output finance.sql
+```
+
+Conferir o estado depois de subir a API: `GET /saude` devolve conectividade e migrations
+pendentes por módulo.
+
+> ⚠️ As migrations foram **geradas e o SQL revisado**, mas ainda não foram aplicadas contra um
+> PostgreSQL real — não há Docker nem Postgres nesta máquina. O primeiro `database update` é o
+> teste de verdade.
+
+## Próximos passos
+
+1. Aplicar as migrations num Postgres real e conferir o DDL.
+2. Seed: categorias padrão de [[01 - 1Z Finance — Conceitos Financeiros]], feriados nacionais,
+   `core.modulo` com o registro do `finance`, permissões `finance.*`.
+3. Camada `Application` do Finance: contas → categorias → transações → liquidação → recorrências,
+   na ordem de [[07 - Roadmap e MVP]]. Os Controllers correspondentes em `OneZ.Api/Controllers/`,
+   com os request/response em `OneZ.Api/Models/<Area>/`.
+4. Autenticação (JWT + refresh sobre `core.sessao`) e o middleware que preenche `IUsuarioAtual`.
+5. Motor de recorrência e job diário de status — com os testes obrigatórios de
+   [[02 - Stack Tecnológica]] §Estratégia de testes.
+6. Teste de aceitação do cenário de referência (§27 do PDF).
+7. Teste de arquitetura (NetArchTest) para transformar em erro de build as três regras que hoje
+   são só convenção: `Domain` sem EF Core, `Api` sem `Infra.Data`, e `Finance.*` sem `Core.*`.
