@@ -5,7 +5,8 @@
       "commandName": "Project",
       "dotnetRunMessages": true,
       "launchBrowser": false,
-      "applicationUrl": "https://localhost:7148;http://localhost:5148",
+      "//applicationUrl": "Porta 5000 é a que o frontend espera em VITE_API_URL (1zfinance.frontend/.env.example). Somente HTTP em desenvolvimento: o cookie de sessão usa SameSite=Lax e Secure acompanha o esquema, então HTTP local funciona sem certificado.",
+      "applicationUrl": "http://localhost:5000",
       "environmentVariables": {
         "ASPNETCORE_ENVIRONMENT": "Development"
       }

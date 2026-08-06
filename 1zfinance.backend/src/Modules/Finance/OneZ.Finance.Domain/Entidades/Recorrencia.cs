@@ -143,6 +143,82 @@ public class Recorrencia : EntidadeBase, IPertenceAoUsuario
     }
 
     /// <summary>
+    /// Altera a regra da série. Não mexe em ocorrência nenhuma: refazer as transações já
+    /// materializadas depende do escopo escolhido pelo usuário (<c>somenteEsta</c> ·
+    /// <c>estaEProximas</c> · <c>todaSerie</c>, lacuna L-10) e é decisão da camada de aplicação.
+    /// </summary>
+    /// <remarks>
+    /// <see cref="OcorrenciasGeradas"/> é preservado de propósito: é histórico do que a série
+    /// já produziu, e zerá-lo faria o encerramento <see cref="TipoEncerramento.PorQuantidade"/>
+    /// gerar ocorrências além do limite contratado.
+    /// </remarks>
+    public void Atualizar(
+        Guid contaId,
+        Guid? categoriaId,
+        string descricao,
+        decimal valorPadrao,
+        bool valorVariavel,
+        UnidadeFrequencia unidadeFrequencia,
+        int intervaloFrequencia,
+        DateOnly dataInicio,
+        TipoEncerramento tipoEncerramento,
+        DateOnly? dataFim,
+        int? quantidadeOcorrencias,
+        RegraDiaInexistente regraDiaInexistente,
+        RegraFimDeSemana regraFimDeSemana,
+        bool considerarFeriados,
+        FormaPagamento? formaPagamento)
+    {
+        ExcecaoDeDominio.Exigir(!string.IsNullOrWhiteSpace(descricao), "A descrição é obrigatória.");
+        ExcecaoDeDominio.Exigir(intervaloFrequencia > 0, "O intervalo da frequência deve ser maior que zero.");
+
+        ValidarEncerramento(tipoEncerramento, dataFim, quantidadeOcorrencias, dataInicio);
+
+        ContaId = contaId;
+        CategoriaId = categoriaId;
+        FormaPagamento = formaPagamento;
+        Descricao = descricao.Trim();
+        ValorPadrao = valorPadrao;
+        ValorVariavel = valorVariavel;
+        UnidadeFrequencia = unidadeFrequencia;
+        IntervaloFrequencia = intervaloFrequencia;
+        DataInicio = dataInicio;
+        TipoEncerramento = tipoEncerramento;
+        DataFim = dataFim;
+        QuantidadeOcorrencias = quantidadeOcorrencias;
+        DiaDoMes = unidadeFrequencia is UnidadeFrequencia.Mes or UnidadeFrequencia.Ano ? dataInicio.Day : null;
+        DiaDaSemana = unidadeFrequencia == UnidadeFrequencia.Semana ? ParaDiaDaSemanaIso(dataInicio) : null;
+        RegraDiaInexistente = regraDiaInexistente;
+        RegraFimDeSemana = regraFimDeSemana;
+        ConsiderarFeriados = considerarFeriados;
+    }
+
+    /// <summary>
+    /// Registra que <b>uma</b> ocorrência tem valor diferente do padrão, sem alterar a regra.
+    /// É o que sustenta o escopo <c>somenteEsta</c> (L-10) e o caso da conta de energia.
+    /// </summary>
+    /// <remarks>
+    /// Sem a exceção gravada, a alteração feita direto na transação seria desfeita: o gerador
+    /// veria a competência como já existente, mas qualquer regeneração posterior voltaria ao
+    /// <see cref="ValorPadrao"/>. Uma data tem no máximo uma exceção — a nova substitui a antiga.
+    /// </remarks>
+    public void RegistrarExcecaoDeValor(DateOnly dataOriginal, decimal valor)
+    {
+        _excecoes.RemoveAll(excecao => excecao.DataOriginal == dataOriginal);
+        _excecoes.Add(RecorrenciaExcecao.AlterarValor(Id, dataOriginal, valor));
+    }
+
+    /// <summary>
+    /// Devolve a marca d'água ao início da janela para que o gerador reconsidere a série
+    /// inteira — necessário depois de uma alteração de regra com escopo <c>todaSerie</c>.
+    /// </summary>
+    public void ReabrirGeracao(DateOnly proximaExecucao)
+    {
+        Ativa = true;
+        ProximaExecucao = proximaExecucao;
+    }
+
+    /// <summary>
     /// <c>DayOfWeek</c> do .NET começa em domingo = 0; a coluna guarda o padrão ISO-8601
     /// (1 = segunda … 7 = domingo), que é o mesmo usado no frontend.
     /// </summary>

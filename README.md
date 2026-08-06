@@ -31,16 +31,37 @@ uma camada `Api` única no host. Detalhes em [1zfinance.backend/README.md](1zfin
 ## Convenções
 
 - **Idioma:** tudo em português — código, banco e API (**D-006**). Endpoints `/transacoes`, payloads `descricao`/`dataVencimento`/`valorPrevisto`.
-- **API:** `/api/v1/<modulo>/<recurso>`. Sucesso envelopado em `data`; erro em `ProblemDetails`.
+- **API:** `/api/v1/<modulo>/<recurso>`. Sucesso envelopado em `data`; erro em `ProblemDetails`,
+  com `type` em slug estável (`validation_error`, `resource_not_found`, …) — é por ele que o
+  cliente decide entre erro de campo, sessão derrubada e aviso genérico.
 - **Valores monetários:** `decimal` / `DECIMAL(18,2)`. Ponto flutuante proibido (**D-014**).
 - **Módulos:** um módulo nunca acessa dados de outro; comunicação por contrato e eventos.
 
 ## Como rodar
 
+São três processos, nesta ordem. O banco precisa estar de pé antes da API, que aplica as
+migrations pendentes na subida.
+
 ```bash
-cd frontend
+# 1. Banco
+cd 1zfinance.backend
+docker compose up -d postgres
+
+# 2. API — http://localhost:5000
+dotnet run --project src/Host/OneZ.Api
+
+# 3. Frontend — http://localhost:5173
+cd ../1zfinance.frontend
 npm install
 npm run dev
 ```
 
-Sem backend disponível, mantenha `VITE_USAR_MOCK=true` no `.env.local` — o frontend responde com dados simulados.
+Abra <http://localhost:5173> e crie uma conta: o cadastro já devolve sessão autenticada e semeia
+as categorias padrão do 1Z Finance.
+
+`GET http://localhost:5000/saude` responde conectividade e migrations pendentes por módulo, e
+`http://localhost:5000/scalar/v1` abre a referência interativa da API em desenvolvimento.
+
+**Sem backend**, `VITE_USAR_MOCK=true` no `.env.local` faz o frontend responder com dados
+simulados (`src/core/api/mock/`) — serve para trabalhar em tela sem subir Postgres, nunca como
+fonte de verdade.

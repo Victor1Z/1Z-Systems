@@ -3,9 +3,15 @@
 Monólito modular em .NET 10 / EF Core 10 / PostgreSQL, conforme [[02 - Stack Tecnológica]] e
 [[01 - Arquitetura Modular]] do vault.
 
-**Estado atual: entidades + migration inicial dos dois schemas, sobre a estrutura de camadas
-completa.** As camadas `Application` existem e estão vazias — não há casos de uso, endpoints de
-negócio nem autenticação ainda. O único endpoint é `GET /saude`.
+**Estado atual: API funcional ponta a ponta com o frontend.** Autenticação (JWT + refresh
+revogável sobre `core.sessao`), os endpoints do núcleo e todo o 1Z Finance — contas, categorias,
+transações com a máquina de estados do D-019, transferências, recorrências com o motor de datas e
+o dashboard. O frontend roda com `VITE_USAR_MOCK=false` contra esta API.
+
+Fora do escopo por dependência ainda aberta: envio de e-mail (recuperação de senha registra e não
+envia), cartões e faturas (Etapa 3, D-016), antecipação de parcelas (L-03/L-04) e o job diário de
+status — cujas transições estão implementadas na entidade e são aplicadas na criação e na geração
+de ocorrências, mas não por um agendador.
 
 ## Arquitetura
 
@@ -277,21 +283,69 @@ dotnet dotnet-ef migrations script --context FinanceDbContext --project src/Modu
 Conferir o estado depois de subir a API: `GET /saude` devolve conectividade e migrations
 pendentes por módulo.
 
-> ⚠️ As migrations foram **geradas e o SQL revisado**, mas ainda não foram aplicadas contra um
-> PostgreSQL real — não há Docker nem Postgres nesta máquina. O primeiro `database update` é o
-> teste de verdade.
+> As migrations já foram aplicadas contra um PostgreSQL 17 real e o DDL confere. Em
+> desenvolvimento a própria API aplica o que estiver pendente na subida, então os dois
+> `database update` acima só são necessários para inspecionar ou para rodar fora da API.
+
+## Endpoints
+
+Todos sob `/api/v1/<modulo>/<recurso>`, sucesso envelopado em `data`, erro em `ProblemDetails`.
+`GET /saude` fica fora do versionamento — é endpoint de operação.
+
+| Núcleo | |
+|---|---|
+| `POST /core/usuarios` | Cadastro. Devolve sessão autenticada (o frontend entra direto) |
+| `GET /core/usuarios/eu` | Perfil do autenticado |
+| `POST /core/sessao` · `POST /core/sessao/renovar` · `DELETE /core/sessao` | Login · renovação com rotação · logout |
+| `POST /core/senha/recuperacao` | Sempre 204. **Envio de e-mail não implementado** |
+| `GET /core/modulos` · `PUT /core/modulos/{codigo}` | Catálogo e ativação por usuário |
+| `GET /core/permissoes` | Códigos `<modulo>.<entidade>.<acao>` dos módulos ativos |
+
+| Finance | |
+|---|---|
+| `/finance/contas` (CRUD) · `/finance/contas/{id}/saldo` | Saldo sempre calculado (D-018) |
+| `/finance/categorias` (CRUD) | Hierarquia com validação de ciclo |
+| `/finance/transacoes` (CRUD paginado) | Filtro por período, tipo, status, conta, categoria e texto |
+| `POST /finance/transacoes/{id}/liquidar` · `/estornar` · `/cancelar` · `/reabrir` | Máquina de estados do D-019 |
+| `POST /finance/transferencias` | Cria o par de linhas do D-017 |
+| `/finance/recorrencias` (CRUD) · `/encerrar` · `/gerar-ocorrencias` | Escopo obrigatório na edição (L-10); geração idempotente |
+| `GET /finance/dashboard/resumo` · `fluxo-caixa` · `gastos-por-categoria` | `?mesReferencia=AAAA-MM` |
+| `GET /finance/parcelamentos` | Listagem. `POST /{id}/antecipar` responde **501** — L-03/L-04 abertas |
+
+### Autenticação
+
+Access token JWT de 15 minutos, sem estado e **não revogável** — daí ser curto. O refresh token é
+opaco (256 bits), guardado **hasheado** em `core.sessao` e entregue em cookie `HttpOnly` +
+`SameSite=Lax` com `Path=/api/v1/core`. Toda renovação **rotaciona**: o token anterior fica
+revogado apontando para o novo, então reuso de token gasto não encontra sessão válida.
+
+`Jwt:Chave` não tem valor padrão e a aplicação não sobe sem ela (`ValidateOnStart`). Em
+desenvolvimento vem de `appsettings.Development.json`; em produção, de `Jwt__Chave`.
+
+### Dados de referência semeados na subida
+
+`SemeadorDoNucleo` roda a cada inicialização e é idempotente. Semeia `core.modulo` e
+`core.permissao` a partir dos manifestos que os próprios módulos publicam
+(`IModuloDaPlataforma`) — o núcleo não tem a string `"finance"` escrita em lugar nenhum — e cinco
+anos de feriados nacionais calculados em `FeriadosNacionais` (fixos mais os derivados da Páscoa),
+o que fecha na prática a lacuna da origem dos dados de **D-007**.
+
+As categorias padrão de cada usuário são criadas no cadastro, pelo manifesto do Finance.
+Conta **não** é criada: categoria errada se renomeia, mas conta com saldo inicial errado
+contamina todo cálculo de saldo e patrimônio.
+
+Em desenvolvimento as migrations são aplicadas na subida (Core antes de Finance, por causa da FK
+para `core.usuario`). Em produção isso fica com o pipeline de deploy.
 
 ## Próximos passos
 
-1. Aplicar as migrations num Postgres real e conferir o DDL.
-2. Seed: categorias padrão de [[01 - 1Z Finance — Conceitos Financeiros]], feriados nacionais,
-   `core.modulo` com o registro do `finance`, permissões `finance.*`.
-3. Camada `Application` do Finance: contas → categorias → transações → liquidação → recorrências,
-   na ordem de [[07 - Roadmap e MVP]]. Os Controllers correspondentes em `OneZ.Api/Controllers/`,
-   com os request/response em `OneZ.Api/Models/<Area>/`.
-4. Autenticação (JWT + refresh sobre `core.sessao`) e o middleware que preenche `IUsuarioAtual`.
-5. Motor de recorrência e job diário de status — com os testes obrigatórios de
-   [[02 - Stack Tecnológica]] §Estratégia de testes.
-6. Teste de aceitação do cenário de referência (§27 do PDF).
-7. Teste de arquitetura (NetArchTest) para transformar em erro de build as três regras que hoje
+1. **Job diário de status** (`Prevista → Pendente → Atrasada`). As transições existem na entidade
+   e são aplicadas na criação e na geração de ocorrências; falta o agendador que varre por data.
+2. **Testes automatizados** — nenhum foi escrito. Os de maior valor, em ordem:
+   `MotorDeRecorrencia` (lógica pura, cobre dia 31 em fevereiro, fim de semana e feriado),
+   `ConsultasFinanceiras` contra Postgres real, e o cenário de referência do §27 do PDF.
+3. Envio de e-mail: confirmação de cadastro e recuperação de senha.
+4. Cartões e faturas (Etapa 3, D-016), que destravam L-03 e L-04 e a antecipação de parcelas.
+5. Orçamentos e metas — entidades e schema prontos, sem casos de uso.
+6. Teste de arquitetura (NetArchTest) para transformar em erro de build as três regras que hoje
    são só convenção: `Domain` sem EF Core, `Api` sem `Infra.Data`, e `Finance.*` sem `Core.*`.

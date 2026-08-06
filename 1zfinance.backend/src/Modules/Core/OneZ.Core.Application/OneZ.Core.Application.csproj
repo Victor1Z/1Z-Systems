@@ -1,6 +1,12 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
+    <!-- Log é a única dependência de framework aceita aqui: um caso de uso que engole uma
+         falha precisa registrá-la. Abstractions só, sem provedor concreto. -->
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\OneZ.Core.Domain\OneZ.Core.Domain.csproj" />
   </ItemGroup>
 

@@ -352,11 +352,26 @@ public class Transacao : EntidadeBase, IPertenceAoUsuario, IExclusaoLogica
     /// É também como se pula <b>uma</b> ocorrência de uma recorrência: cancela-se a ocorrência e
     /// a série continua ativa (D-019 fundiu o antigo status <c>Ignorada</c> aqui).
     /// </summary>
-    public void Cancelar(DateTimeOffset agora)
+    /// <param name="motivo">
+    /// Anexado à <see cref="Observacao"/>. Não vira campo próprio de propósito: <c>Cancelada</c>
+    /// não é terminal (D-019), então o motivo precisa sobreviver à reabertura — e um
+    /// <c>MotivoCancelamento</c> dedicado teria de ser limpo ali, perdendo o histórico.
+    /// </param>
+    public void Cancelar(DateTimeOffset agora, string? motivo = null)
     {
         ExcecaoDeDominio.Exigir(Status != StatusTransacao.Cancelada, "A transação já está cancelada.");
 
         Status = StatusTransacao.Cancelada;
+
+        if (!string.IsNullOrWhiteSpace(motivo))
+        {
+            var registro = $"[cancelada em {agora:yyyy-MM-dd}] {motivo.Trim()}";
+
+            Observacao = string.IsNullOrWhiteSpace(Observacao)
+                ? registro
+                : $"{Observacao}\n{registro}";
+        }
+
         DataAtualizacao = agora;
     }
 
