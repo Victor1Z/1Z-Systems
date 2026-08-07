@@ -1,95 +1,45 @@
-import axios, {
-  AxiosError,
-  type AxiosInstance,
-  type AxiosRequestConfig,
-  type InternalAxiosRequestConfig,
-} from 'axios'
+import axios, { AxiosError, type AxiosInstance, type AxiosRequestConfig } from 'axios'
 import { configuracao } from '@/app/configuration'
-import {
-  definirAccessToken,
-  limparAccessToken,
-  obterAccessToken,
-} from '@/core/auth/armazenamento-token'
+import { keycloak, obterTokenValido } from '@/core/auth/keycloak'
 import { normalizarErro } from './erros'
 import type { RespostaEnvelopada } from './tipos'
-
-declare module 'axios' {
-  export interface AxiosRequestConfig {
-    /** Marca interna do interceptor: esta requisição já foi retentada uma vez. */
-    _jaTentouRenovar?: boolean
-    /** Rotas de sessão não devem disparar o fluxo de renovação. */
-    _ignorarRenovacao?: boolean
-  }
-}
-
-type ConfigComRetentativa = InternalAxiosRequestConfig
 
 export const axiosInstance: AxiosInstance = axios.create({
   baseURL: `${configuracao.api.url}${configuracao.api.prefixo}`,
   timeout: 20_000,
-  // Necessário para o cookie HttpOnly do refresh token trafegar.
-  withCredentials: true,
+  // Sem `withCredentials`: não há mais cookie de refresh para trafegar até a API. A credencial
+  // é o cabeçalho Authorization, e só.
   headers: { 'Content-Type': 'application/json' },
 })
 
-axiosInstance.interceptors.request.use((config) => {
-  const token = obterAccessToken()
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`
+/**
+ * Renova **antes** de mandar, em vez de reagir a um 401.
+ *
+ * O desenho anterior deixava a requisição falhar para então renovar e repetir — precisava de
+ * controle de retentativa, de uma trava contra renovações simultâneas e de uma marca para as
+ * rotas de sessão não entrarem em laço. O `keycloak-js` resolve os três: `updateToken` não faz
+ * nada se o token ainda tem validade, e chamadas concorrentes compartilham uma única renovação.
+ *
+ * Falhar aqui significa refresh token expirado ou sessão encerrada no realm. A requisição segue
+ * sem `Authorization` e a API responde 401 — que é o resultado correto, e o `onAuthLogout` do
+ * provedor cuida de derrubar a sessão local.
+ */
+axiosInstance.interceptors.request.use(async (config) => {
+  try {
+    const token = await obterTokenValido()
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`
+    }
+  } catch {
+    keycloak.clearToken()
   }
+
   return config
 })
 
-/**
- * Uma única renovação em andamento por vez: se cinco requisições tomarem 401
- * simultaneamente, todas aguardam a mesma promessa em vez de disparar cinco
- * refreshes (o que invalidaria o token umas das outras).
- */
-let renovacaoEmAndamento: Promise<string> | null = null
-
-async function renovarSessao(): Promise<string> {
-  renovacaoEmAndamento ??= axios
-    .post<RespostaEnvelopada<{ accessToken: string }>>(
-      `${configuracao.api.url}${configuracao.api.prefixo}/core/sessao/renovar`,
-      {},
-      { withCredentials: true },
-    )
-    .then((resposta) => {
-      const token = resposta.data.data.accessToken
-      definirAccessToken(token)
-      return token
-    })
-    .finally(() => {
-      renovacaoEmAndamento = null
-    })
-
-  return renovacaoEmAndamento
-}
-
 axiosInstance.interceptors.response.use(
   (resposta) => resposta,
-  async (erro: AxiosError) => {
-    const original = erro.config as ConfigComRetentativa | undefined
-
-    const podeRenovar =
-      erro.response?.status === 401 &&
-      original !== undefined &&
-      !original._jaTentouRenovar &&
-      !original._ignorarRenovacao
-
-    if (podeRenovar) {
-      original._jaTentouRenovar = true
-      try {
-        const token = await renovarSessao()
-        original.headers.Authorization = `Bearer ${token}`
-        return axiosInstance(original)
-      } catch {
-        limparAccessToken()
-      }
-    }
-
-    return Promise.reject(normalizarErro(erro))
-  },
+  (erro: AxiosError) => Promise.reject(normalizarErro(erro)),
 )
 
 /**

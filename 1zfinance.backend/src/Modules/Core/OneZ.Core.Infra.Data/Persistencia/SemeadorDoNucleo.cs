@@ -7,16 +7,22 @@ using OneZ.SharedKernel.Tempo;
 namespace OneZ.Core.Infra.Data.Persistencia;
 
 /// <summary>
-/// Dados de referência da plataforma: catálogo de módulos, permissões e feriados nacionais.
-/// Executado na subida da API, antes de atender a primeira requisição.
+/// Dados de referência da plataforma: catálogo de módulos e feriados nacionais. Executado na
+/// subida da API, antes de atender a primeira requisição.
 /// </summary>
 /// <remarks>
 /// <b>Idempotente por construção</b> — compara com o que já existe e insere apenas a diferença.
-/// Roda a cada inicialização de propósito: é assim que um módulo novo, ou uma permissão nova de
-/// um módulo existente, entra no banco sem migration e sem script manual.
+/// Roda a cada inicialização de propósito: é assim que um módulo novo entra no banco sem
+/// migration e sem script manual.
 ///
 /// O catálogo vem dos próprios módulos, via <see cref="IModuloDaPlataforma"/>. O núcleo não
 /// tem a string <c>"finance"</c> escrita em lugar nenhum.
+///
+/// <b>Permissão não é semeada mais:</b> ela deixou de ser linha de tabela e virou client role no
+/// realm do Keycloak. A lista de <see cref="IModuloDaPlataforma.Permissoes"/> continua existindo
+/// como catálogo do módulo — é o que <c>ListarPermissoesDoUsuario</c> cruza com as roles do token
+/// —, mas quem concede é o realm, e o espelho dela vive em
+/// <c>infrastructure/keycloak/realms/1z-systems-realm.json</c>.
 /// </remarks>
 public sealed class SemeadorDoNucleo(
     CoreDbContext contexto,
@@ -32,7 +38,6 @@ public sealed class SemeadorDoNucleo(
         var novidades = 0;
 
         novidades += await SemearModulosAsync(cancelamento);
-        novidades += await SemearPermissoesAsync(cancelamento);
         novidades += await SemearFeriadosAsync(cancelamento);
 
         if (novidades > 0)
@@ -64,27 +69,6 @@ public sealed class SemeadorDoNucleo(
         }
 
         return inseridos;
-    }
-
-    private async Task<int> SemearPermissoesAsync(CancellationToken cancelamento)
-    {
-        var existentes = await contexto.Permissoes
-            .Select(permissao => permissao.Codigo)
-            .ToListAsync(cancelamento);
-
-        var conhecidas = existentes.ToHashSet();
-        var inseridas = 0;
-
-        foreach (var manifesto in modulos)
-        {
-            foreach (var codigo in manifesto.Permissoes.Where(codigo => conhecidas.Add(codigo)))
-            {
-                contexto.Permissoes.Add(Permissao.Criar(codigo, manifesto.Codigo, descricao: null));
-                inseridas++;
-            }
-        }
-
-        return inseridas;
     }
 
     /// <summary>

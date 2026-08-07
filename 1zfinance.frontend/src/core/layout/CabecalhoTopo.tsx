@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { useAutenticacao } from '@/core/auth/usar-auth'
 import { Icone } from '@/shared/components/Icone'
 
@@ -10,12 +9,12 @@ interface CabecalhoTopoProps {
 export function CabecalhoTopo({ aoAbrirMenu }: CabecalhoTopoProps) {
   const { usuario, sair } = useAutenticacao()
   const [menuUsuarioAberto, setMenuUsuarioAberto] = useState(false)
-  const navegar = useNavigate()
 
   async function encerrarSessao() {
     setMenuUsuarioAberto(false)
+    // Sem navegação depois: `sair` encerra a sessão no Keycloak e o próprio Keycloak devolve o
+    // navegador para a raiz da aplicação. Um `navegar` aqui competiria com esse redirecionamento.
     await sair()
-    navegar('/login', { replace: true })
   }
 
   return (

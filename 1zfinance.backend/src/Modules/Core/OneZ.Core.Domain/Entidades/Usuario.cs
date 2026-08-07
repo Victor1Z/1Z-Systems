@@ -1,15 +1,25 @@
-using OneZ.Core.Domain.Enums;
 using OneZ.SharedKernel.Entidades;
 using OneZ.SharedKernel.Excecoes;
 
 namespace OneZ.Core.Domain.Entidades;
 
 /// <summary>
-/// <c>core.usuario</c> — dono de todos os dados da plataforma. Todo registro de módulo
-/// referencia este Id, e o filtro global do EF Core usa ele para isolar as consultas.
+/// <c>core.usuario</c> — âncora local do usuário do Keycloak. Todo registro de módulo referencia
+/// este Id, e o filtro global do EF Core usa ele para isolar as consultas.
 /// </summary>
 /// <remarks>
-/// <c>MoedaPadrao</c> não existe: sem multimoeda no MVP (D-020).
+/// <b><see cref="EntidadeBase.Id"/> é o <c>sub</c> do Keycloak</b>, não um Guid gerado aqui. É a
+/// decisão que dispensa tabela de vínculo: o <c>sub</c> é um UUID, cabe no <c>Guid</c> que todas as
+/// FKs da plataforma já usavam, e assim nenhuma chave estrangeira precisou mudar de tipo — a
+/// origem do valor é que mudou.
+///
+/// <b>Não guarda nome, e-mail, senha nem status.</b> Esses dados vivem no Keycloak, que é o
+/// sistema de identidade; duplicá-los aqui criaria duas versões da verdade e a obrigação de
+/// sincronizá-las. Quem quiser o nome do usuário lê a claim do token, não esta tabela.
+///
+/// A linha nasce no primeiro acesso autenticado (<i>just-in-time provisioning</i>), não num
+/// cadastro: quem cadastra é o Keycloak, e a API só descobre o usuário quando ele aparece com
+/// um token válido.
 /// </remarks>
 public class Usuario : EntidadeBase
 {
@@ -18,80 +28,21 @@ public class Usuario : EntidadeBase
 
     private Usuario() { }
 
-    public string Nome { get; private set; } = null!;
-
-    /// <summary>Normalizado para minúsculas — é a chave de login e tem índice único.</summary>
-    public string Email { get; private set; } = null!;
-
-    /// <summary>Hash da senha. A senha em claro nunca sai da camada de autenticação.</summary>
-    public string SenhaHash { get; private set; } = null!;
-
-    /// <summary>Identificador IANA, ex. <c>America/Sao_Paulo</c>. O job diário compara datas neste fuso.</summary>
-    public string FusoHorario { get; private set; } = "America/Sao_Paulo";
-
-    public string Idioma { get; private set; } = "pt-BR";
-
-    public StatusUsuario Status { get; private set; }
-
     public DateTimeOffset DataCriacao { get; private set; }
-
-    public DateTimeOffset? DataConfirmacaoEmail { get; private set; }
 
     public IReadOnlyCollection<PreferenciaUsuario> Preferencias => _preferencias.AsReadOnly();
 
     public IReadOnlyCollection<UsuarioModulo> Modulos => _modulos.AsReadOnly();
 
-    public static Usuario Criar(string nome, string email, string senhaHash, string fusoHorario, DateTimeOffset agora)
+    /// <param name="sub">Claim <c>sub</c> do token do Keycloak. Vira a chave primária, sem tradução.</param>
+    public static Usuario DeSub(Guid sub, DateTimeOffset agora)
     {
-        ExcecaoDeDominio.Exigir(!string.IsNullOrWhiteSpace(nome), "O nome é obrigatório.");
-        ExcecaoDeDominio.Exigir(!string.IsNullOrWhiteSpace(email), "O e-mail é obrigatório.");
-        ExcecaoDeDominio.Exigir(!string.IsNullOrWhiteSpace(senhaHash), "A senha é obrigatória.");
+        ExcecaoDeDominio.Exigir(sub != Guid.Empty, "O identificador do usuário no Keycloak é obrigatório.");
 
         return new Usuario
         {
-            Nome = nome.Trim(),
-            Email = email.Trim().ToLowerInvariant(),
-            SenhaHash = senhaHash,
-            FusoHorario = fusoHorario,
-            Status = StatusUsuario.PendenteConfirmacao,
+            Id = sub,
             DataCriacao = agora,
         };
     }
-
-    public void ConfirmarEmail(DateTimeOffset agora)
-    {
-        ExcecaoDeDominio.Exigir(
-            Status == StatusUsuario.PendenteConfirmacao,
-            "Só um cadastro pendente de confirmação pode ser confirmado.");
-
-        Status = StatusUsuario.Ativo;
-        DataConfirmacaoEmail = agora;
-    }
-
-    public void AlterarSenha(string novoHash)
-    {
-        ExcecaoDeDominio.Exigir(!string.IsNullOrWhiteSpace(novoHash), "A senha é obrigatória.");
-        SenhaHash = novoHash;
-    }
-
-    public void AtualizarPerfil(string nome, string fusoHorario, string idioma)
-    {
-        ExcecaoDeDominio.Exigir(!string.IsNullOrWhiteSpace(nome), "O nome é obrigatório.");
-
-        Nome = nome.Trim();
-        FusoHorario = fusoHorario;
-        Idioma = idioma;
-    }
-
-    public void Bloquear() => Status = StatusUsuario.Bloqueado;
-
-    public void Inativar() => Status = StatusUsuario.Inativo;
-
-    public void Reativar()
-    {
-        ExcecaoDeDominio.Exigir(Status != StatusUsuario.Bloqueado, "Usuário bloqueado não é reativado por conta própria.");
-        Status = StatusUsuario.Ativo;
-    }
-
-    public bool PodeAutenticar => Status == StatusUsuario.Ativo;
 }

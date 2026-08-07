@@ -5,9 +5,11 @@ import { modulosApi, type ModuloUsuario } from '@/core/modules/modulos-api'
 import { useModulosUsuario } from '@/core/modules/usar-modulos-ativos'
 import { listarModulosRegistrados } from '@/core/modules/registro'
 import { useAutenticacao } from '@/core/auth/usar-auth'
+import { keycloak } from '@/core/auth/keycloak'
 import { useNotificacoes } from '@/core/notifications/usar-notificacoes'
 import { Cartao, CabecalhoCartao, CorpoCartao } from '@/shared/components/Cartao'
 import { Etiqueta } from '@/shared/components/Etiqueta'
+import { Icone } from '@/shared/components/Icone'
 import { Esqueleto } from '@/shared/components/TelaCarregando'
 import { useTituloPagina } from '@/shared/hooks/usar-titulo-pagina'
 import type { CodigoModulo } from '@/core/modules/tipos'
@@ -53,12 +55,33 @@ export function PaginaConfiguracoes() {
 
       <div className="flex flex-col gap-4">
         <Cartao>
-          <CabecalhoCartao titulo="Conta" />
-          <CorpoCartao className="grid gap-4 sm:grid-cols-2">
-            <Informacao rotulo="Nome" valor={usuario?.nome} />
-            <Informacao rotulo="E-mail" valor={usuario?.email} />
-            <Informacao rotulo="Fuso horário" valor={usuario?.fusoHorario} />
-            <Informacao rotulo="Idioma" valor={usuario?.idioma} />
+          <CabecalhoCartao
+            titulo="Conta"
+            descricao="Seus dados de acesso ficam no provedor de identidade do 1Z Systems."
+          />
+          <CorpoCartao className="flex flex-col gap-4">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Informacao rotulo="Nome" valor={usuario?.nome} />
+              <Informacao rotulo="E-mail" valor={usuario?.email} />
+              <Informacao rotulo="Fuso horário" valor={usuario?.fusoHorario} />
+              <Informacao rotulo="Idioma" valor={usuario?.idioma} />
+            </div>
+
+            {/*
+              É por aqui que se troca a senha, se liga a verificação em duas etapas (TOTP) e se
+              encerram sessões de outros dispositivos. Nada disso é tela desta aplicação: são
+              telas do Keycloak, e reimplementá-las seria refazer justamente o que a troca de
+              provedor de identidade veio evitar.
+            */}
+            <a
+              href={keycloak.createAccountUrl()}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex w-fit items-center gap-1.5 text-sm font-medium text-marca-700 hover:underline"
+            >
+              Gerenciar senha e verificação em duas etapas
+              <Icone nome="seta-direita" tamanho={14} />
+            </a>
           </CorpoCartao>
         </Cartao>
 

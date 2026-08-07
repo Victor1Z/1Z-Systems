@@ -11,11 +11,13 @@ npm install
 npm run dev          # http://localhost:5173
 ```
 
-O backend ainda não existe. Com `VITE_USAR_MOCK=true` (padrão em
-`.env.development`) um adaptador do Axios responde no lugar da rede, com base em
-memória. **Entre com qualquer e-mail e senha.** A sessão simulada não sobrevive a
-um recarregamento — sem cookie de refresh de verdade, o app volta para o login,
-que é o comportamento correto.
+Precisa do **Keycloak de pé** (`docker compose up -d` em `infrastructure/`) e da API em
+`http://localhost:5000`. Abrir o app como anônimo redireciona para a tela de entrada do Keycloak,
+que serve o tema do 1Z Systems — é por lá que se cria conta e se recupera senha.
+
+`VITE_USAR_MOCK=true` troca a origem dos **dados** por um adaptador do Axios com base em memória,
+útil para trabalhar em tela sem subir o Postgres. Ele não substitui o provedor de identidade: o
+login continua sendo o do Keycloak.
 
 | Script | O que faz |
 |---|---|
@@ -33,7 +35,7 @@ src/
 ├── app/            configuração, provedores e roteador
 ├── core/           núcleo compartilhado da plataforma
 │   ├── api/        cliente HTTP, erros, cache, mock
-│   ├── auth/       sessão, telas de login/cadastro, rota protegida
+│   ├── auth/       integração keycloak-js, contexto de sessão, rota protegida
 │   ├── layout/     layout principal, barra lateral, cabeçalho
 │   ├── modules/    contrato de módulo, registro, menu dinâmico
 │   ├── notifications/
@@ -85,8 +87,15 @@ lançamento previsto não altera o saldo atual.
 - **Autorização:** `RotaProtegida` e `usePermissoes` são conveniência de
   navegação. Quem autoriza é a API, que valida o dono de cada registro
   (proteção contra IDOR, risco R-07).
-- **Token:** o access token vive **só em memória**; o refresh token é cookie
-  `HttpOnly` que o JavaScript não enxerga.
+- **Autenticação:** não é deste app. Login, cadastro e recuperação de senha são
+  telas do Keycloak — não existe rota `/login` aqui. O que `core/auth` faz é
+  inicializar o `keycloak-js`, ler o usuário das claims do token e redirecionar
+  quem chega anônimo numa rota protegida.
+- **Token:** fluxo Authorization Code + PKCE puro. Os tokens ficam na **memória do
+  JavaScript**, não em cookie `HttpOnly` — trade-off assumido do modelo de SPA do
+  Keycloak, mitigado por token curto (15 min) e rotação de refresh, ambos
+  configurados no realm. A renovação acontece no interceptor de **requisição**
+  (`updateToken` antes de mandar), não em reação a um 401.
 
 ## O que ainda não existe
 

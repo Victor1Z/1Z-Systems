@@ -2,7 +2,6 @@ using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Infrastructure;
 using Npgsql;
-using OneZ.Core.Application.CasosDeUso.Autenticacao;
 using OneZ.SharedKernel.Excecoes;
 
 namespace OneZ.Api.Erros;
@@ -66,14 +65,10 @@ public sealed class TratadorDeExcecoes(
         ExcecaoDeRecursoNaoEncontrado naoEncontrado =>
             Montar(StatusCodes.Status404NotFound, "resource_not_found", naoEncontrado.Message),
 
-        ExcecaoDeCredenciaisInvalidas credenciais =>
-            Montar(StatusCodes.Status401Unauthorized, "invalid_credentials", credenciais.Message),
-
-        // O frontend usa este 401 para cair na tela de login; a rota de login manda
-        // `_ignorarRenovacao` para não confundir senha errada com sessão expirada.
-        ExcecaoDeSessaoInvalida sessao =>
-            Montar(StatusCodes.Status401Unauthorized, "unauthorized", sessao.Message),
-
+        // Credencial inválida e sessão expirada não passam mais por aqui: quem autentica é o
+        // Keycloak, e o que chega à API é 401 do middleware de JWT Bearer, sem corpo de domínio.
+        // O frontend trata esse 401 renovando o token pelo keycloak-js e, se falhar, mandando o
+        // usuário de volta ao Keycloak.
         ExcecaoDeDominio dominio =>
             Montar(StatusCodes.Status400BadRequest, "domain_error", dominio.Message),
 

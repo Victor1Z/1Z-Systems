@@ -6,9 +6,13 @@ using OneZ.SharedKernel.Autenticacao;
 namespace OneZ.Core.Infra.Data.Persistencia;
 
 /// <summary>
-/// Contexto do schema <c>core</c> — identidade, módulos, notificações, arquivos, auditoria,
-/// permissões e o calendário de feriados.
+/// Contexto do schema <c>core</c> — âncora de usuário, módulos, notificações, arquivos,
+/// auditoria e o calendário de feriados.
 /// </summary>
+/// <remarks>
+/// Credencial, sessão e permissão <b>não estão aqui</b>: saíram para o Keycloak. Sessão é do
+/// realm, e permissão é client role no token — nenhuma das duas volta a este banco.
+/// </remarks>
 /// <remarks>
 /// Cada módulo tem o seu próprio <c>DbContext</c> e o seu próprio histórico de migrations
 /// (<c>core.__historico_migracoes</c>), o que permite extrair um módulo para banco próprio no
@@ -36,16 +40,6 @@ public class CoreDbContext(DbContextOptions<CoreDbContext> opcoes, IUsuarioAtual
 
     public DbSet<LogAuditoria> LogsDeAuditoria => Set<LogAuditoria>();
 
-    public DbSet<Sessao> Sessoes => Set<Sessao>();
-
-    public DbSet<Permissao> Permissoes => Set<Permissao>();
-
-    public DbSet<Papel> Papeis => Set<Papel>();
-
-    public DbSet<PapelPermissao> PapeisPermissoes => Set<PapelPermissao>();
-
-    public DbSet<UsuarioPapel> UsuariosPapeis => Set<UsuarioPapel>();
-
     public DbSet<Feriado> Feriados => Set<Feriado>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder construtor)
@@ -71,9 +65,10 @@ public class CoreDbContext(DbContextOptions<CoreDbContext> opcoes, IUsuarioAtual
     /// Filtro global de isolamento por usuário (regra 6 de [[05 - Modelo de Dados]], risco R-07).
     /// </summary>
     /// <remarks>
-    /// <see cref="Usuario"/> fica <b>de fora</b> por necessidade: o login precisa buscar por e-mail
-    /// antes de existir usuário autenticado. O mesmo vale para <see cref="Modulo"/>, que é catálogo
-    /// global, e <see cref="Feriado"/>, que é dado de referência compartilhado.
+    /// <see cref="Usuario"/> fica <b>de fora</b> por necessidade: o provisionamento do primeiro
+    /// acesso precisa consultar a tabela para descobrir se a linha existe, e o filtro tornaria
+    /// essa consulta circular. O mesmo vale para <see cref="Modulo"/>, que é catálogo global, e
+    /// <see cref="Feriado"/>, que é dado de referência compartilhado.
     /// </remarks>
     private void AplicarIsolamentoPorUsuario(ModelBuilder construtor)
     {
@@ -88,11 +83,5 @@ public class CoreDbContext(DbContextOptions<CoreDbContext> opcoes, IUsuarioAtual
 
         construtor.Entity<Arquivo>().HasQueryFilter(
             arquivo => UsuarioAtualId == null || arquivo.UsuarioId == UsuarioAtualId);
-
-        construtor.Entity<Sessao>().HasQueryFilter(
-            sessao => UsuarioAtualId == null || sessao.UsuarioId == UsuarioAtualId);
-
-        construtor.Entity<UsuarioPapel>().HasQueryFilter(
-            vinculo => UsuarioAtualId == null || vinculo.UsuarioId == UsuarioAtualId);
     }
 }

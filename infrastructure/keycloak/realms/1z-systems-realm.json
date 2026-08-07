@@ -1,0 +1,272 @@
+{
+  "realm": "1z-systems",
+  "displayName": "1Z Systems",
+  "displayNameHtml": "1Z Systems",
+  "enabled": true,
+
+  "loginTheme": "1z-systems",
+  "accountTheme": "keycloak.v3",
+  "adminTheme": "keycloak.v2",
+  "emailTheme": "keycloak",
+
+  "internationalizationEnabled": true,
+  "supportedLocales": ["pt-BR"],
+  "defaultLocale": "pt-BR",
+
+  "registrationAllowed": true,
+  "registrationEmailAsUsername": true,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "resetPasswordAllowed": true,
+  "rememberMe": true,
+  "editUsernameAllowed": false,
+  "verifyEmail": false,
+
+  "sslRequired": "external",
+
+  "accessTokenLifespan": 900,
+  "accessTokenLifespanForImplicitFlow": 900,
+  "ssoSessionIdleTimeout": 1800,
+  "ssoSessionMaxLifespan": 36000,
+  "offlineSessionIdleTimeout": 2592000,
+  "revokeRefreshToken": true,
+  "refreshTokenMaxReuse": 0,
+
+  "bruteForceProtected": true,
+  "permanentLockout": false,
+  "maxFailureWaitSeconds": 900,
+  "waitIncrementSeconds": 60,
+  "failureFactor": 10,
+
+  "passwordPolicy": "length(10) and notUsername and notEmail",
+
+  "otpPolicyType": "totp",
+  "otpPolicyAlgorithm": "HmacSHA1",
+  "otpPolicyDigits": 6,
+  "otpPolicyPeriod": 30,
+  "otpPolicyInitialCounter": 0,
+  "otpPolicyLookAheadWindow": 1,
+  "otpPolicyCodeReusable": false,
+  "otpSupportedApplications": [
+    "totpAppFreeOTPName",
+    "totpAppGoogleName",
+    "totpAppMicrosoftAuthenticatorName"
+  ],
+
+  "requiredActions": [
+    {
+      "alias": "CONFIGURE_TOTP",
+      "name": "Configure OTP",
+      "providerId": "CONFIGURE_TOTP",
+      "enabled": true,
+      "defaultAction": false,
+      "priority": 10,
+      "config": {}
+    },
+    {
+      "alias": "UPDATE_PASSWORD",
+      "name": "Update Password",
+      "providerId": "UPDATE_PASSWORD",
+      "enabled": true,
+      "defaultAction": false,
+      "priority": 30,
+      "config": {}
+    },
+    {
+      "alias": "UPDATE_PROFILE",
+      "name": "Update Profile",
+      "providerId": "UPDATE_PROFILE",
+      "enabled": true,
+      "defaultAction": false,
+      "priority": 40,
+      "config": {}
+    },
+    {
+      "alias": "VERIFY_EMAIL",
+      "name": "Verify Email",
+      "providerId": "VERIFY_EMAIL",
+      "enabled": true,
+      "defaultAction": false,
+      "priority": 50,
+      "config": {}
+    },
+    {
+      "alias": "delete_account",
+      "name": "Delete Account",
+      "providerId": "delete_account",
+      "enabled": false,
+      "defaultAction": false,
+      "priority": 60,
+      "config": {}
+    }
+  ],
+
+  "defaultRole": {
+    "name": "default-roles-1z-systems",
+    "description": "Papel concedido a todo usuário novo do realm.",
+    "composite": true,
+    "clientRole": false,
+    "containerId": "1z-systems"
+  },
+
+  "roles": {
+    "realm": [
+      {
+        "name": "offline_access",
+        "description": "Papel embutido do Keycloak. Declarado à mão porque preencher roles.realm assume o controle da lista inteira: sem esta entrada e a de uma_authorization, o import falha ao resolver a composição de default-roles-1z-systems.",
+        "composite": false,
+        "clientRole": false,
+        "attributes": {}
+      },
+      {
+        "name": "uma_authorization",
+        "description": "Papel embutido do Keycloak. Ver a observação em offline_access.",
+        "composite": false,
+        "clientRole": false,
+        "attributes": {}
+      },
+      {
+        "name": "default-roles-1z-systems",
+        "description": "Papel concedido a todo usuário novo do realm. Compõe todas as permissões dos módulos, o que reproduz a regra da v1: em uso individual o dono da conta tem tudo no módulo que ativou. Quando existir tela de papéis, é aqui que a composição deixa de ser total.",
+        "composite": true,
+        "composites": {
+          "realm": ["offline_access", "uma_authorization"],
+          "client": {
+            "account": ["manage-account", "view-profile"],
+            "finance": [
+              "transacao.visualizar",
+              "transacao.criar",
+              "transacao.editar",
+              "transacao.excluir",
+              "conta.visualizar",
+              "conta.criar",
+              "conta.editar",
+              "categoria.visualizar",
+              "categoria.criar",
+              "recorrencia.visualizar",
+              "recorrencia.criar",
+              "recorrencia.editar",
+              "relatorio.visualizar"
+            ]
+          }
+        },
+        "clientRole": false,
+        "attributes": {}
+      }
+    ],
+    "client": {
+      "core": [],
+      "finance": [
+        { "name": "transacao.visualizar", "description": "Ver lançamentos", "clientRole": true },
+        { "name": "transacao.criar", "description": "Criar lançamentos", "clientRole": true },
+        { "name": "transacao.editar", "description": "Editar lançamentos", "clientRole": true },
+        { "name": "transacao.excluir", "description": "Excluir lançamentos", "clientRole": true },
+        { "name": "conta.visualizar", "description": "Ver contas", "clientRole": true },
+        { "name": "conta.criar", "description": "Criar contas", "clientRole": true },
+        { "name": "conta.editar", "description": "Editar contas", "clientRole": true },
+        { "name": "categoria.visualizar", "description": "Ver categorias", "clientRole": true },
+        { "name": "categoria.criar", "description": "Criar categorias", "clientRole": true },
+        { "name": "recorrencia.visualizar", "description": "Ver recorrências", "clientRole": true },
+        { "name": "recorrencia.criar", "description": "Criar recorrências", "clientRole": true },
+        { "name": "recorrencia.editar", "description": "Editar recorrências", "clientRole": true },
+        { "name": "relatorio.visualizar", "description": "Ver relatórios", "clientRole": true }
+      ]
+    }
+  },
+
+  "clients": [
+    {
+      "clientId": "onez-frontend",
+      "name": "1Z Systems — SPA",
+      "description": "Aplicação React. Client público com Authorization Code + PKCE (S256): o segredo não existe porque não há onde guardá-lo num navegador.",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "bearerOnly": false,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "frontchannelLogout": true,
+      "rootUrl": "http://localhost:5173",
+      "baseUrl": "/",
+      "redirectUris": ["http://localhost:5173/*"],
+      "webOrigins": ["http://localhost:5173"],
+      "adminUrl": "http://localhost:5173",
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:5173/*",
+        "oauth2.device.authorization.grant.enabled": "false",
+        "backchannel.logout.session.required": "true"
+      },
+      "defaultClientScopes": [
+        "web-origins",
+        "acr",
+        "roles",
+        "profile",
+        "email",
+        "basic"
+      ],
+      "optionalClientScopes": ["address", "phone", "offline_access"],
+      "protocolMappers": [
+        {
+          "name": "audiencia-onez-api",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.client.audience": "onez-api",
+            "id.token.claim": "false",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "onez-api",
+      "name": "1Z Systems — API",
+      "description": "Host .NET. Só valida token (via JWKS do realm); nunca inicia fluxo de login, por isso bearer-only.",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "bearerOnly": true,
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false
+    },
+    {
+      "clientId": "core",
+      "name": "Módulo Core",
+      "description": "Contêiner das permissões do núcleo. Um client por módulo: a role se chama <entidade>.<acao> e o nome do client é o prefixo <modulo> — o mesmo código <modulo>.<entidade>.<acao> de antes, agora sem tabela.",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "bearerOnly": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false
+    },
+    {
+      "clientId": "finance",
+      "name": "Módulo 1Z Finance",
+      "description": "Contêiner das permissões do 1Z Finance. As roles espelham ManifestoDoFinance.Permissoes — as duas listas têm de continuar iguais.",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "bearerOnly": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false
+    }
+  ],
+
+  "browserSecurityHeaders": {
+    "contentSecurityPolicy": "frame-src 'self'; frame-ancestors 'self'; object-src 'none';",
+    "xFrameOptions": "SAMEORIGIN",
+    "xContentTypeOptions": "nosniff",
+    "referrerPolicy": "no-referrer",
+    "strictTransportSecurity": "max-age=31536000; includeSubDomains"
+  }
+}

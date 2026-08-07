@@ -8,14 +8,8 @@ namespace OneZ.Core.Infra.Data.Repositorios;
 /// <inheritdoc cref="IRepositorioDeUsuarios"/>
 public sealed class RepositorioDeUsuarios(CoreDbContext contexto) : IRepositorioDeUsuarios
 {
-    public Task<Usuario?> ObterPorIdAsync(Guid id, CancellationToken cancelamento = default) =>
-        contexto.Usuarios.FirstOrDefaultAsync(usuario => usuario.Id == id, cancelamento);
-
-    public Task<Usuario?> ObterPorEmailAsync(string email, CancellationToken cancelamento = default) =>
-        contexto.Usuarios.FirstOrDefaultAsync(usuario => usuario.Email == email, cancelamento);
-
-    public Task<bool> ExisteComEmailAsync(string email, CancellationToken cancelamento = default) =>
-        contexto.Usuarios.AnyAsync(usuario => usuario.Email == email, cancelamento);
+    public Task<bool> ExisteAsync(Guid sub, CancellationToken cancelamento = default) =>
+        contexto.Usuarios.AnyAsync(usuario => usuario.Id == sub, cancelamento);
 
     public void Adicionar(Usuario usuario) => contexto.Usuarios.Add(usuario);
 }

@@ -30,8 +30,6 @@ export const usuarioSimulado: UsuarioAutenticado = {
   email: 'victor@1zsystems.dev',
   fusoHorario: 'America/Sao_Paulo',
   idioma: 'pt-BR',
-  status: 'Ativo',
-  dataCriacao: '2026-08-02T12:00:00Z',
 }
 
 export const modulosSimulados: ModuloUsuario[] = [

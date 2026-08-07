@@ -111,19 +111,22 @@ Extrair um módulo para serviço próprio depois exige mover os seus Controllers
 
 ## Entidades
 
-### `core.*` — 13 tabelas
+### `core.*` — 8 tabelas
 
 | Tabela | Papel |
 |---|---|
-| `usuario` | Dono de todos os dados. É o alvo do isolamento por usuário |
+| `usuario` | Âncora do dono dos dados. Só `id` (= `sub` do Keycloak) e `data_criacao` |
 | `preferencia_usuario` | Chave/valor de configuração, aberto por módulo |
 | `modulo` · `usuario_modulo` | Sistema de ativação de módulos (princípio nº 10) |
 | `notificacao` | Notificação interna alimentada por eventos dos módulos |
 | `arquivo` | Serviço de arquivos compartilhado (anexos vivem aqui) |
 | `log_auditoria` | Histórico genérico: valor anterior/posterior em `jsonb`, IP, dispositivo |
-| `sessao` | Refresh token **hasheado**, revogável e rotacionável |
-| `permissao` · `papel` · `papel_permissao` · `usuario_papel` | Modelo de permissões |
 | `feriado` | Calendário nacional exigido por **D-007** |
+
+Cinco tabelas saíram na troca do provedor de identidade: `sessao` (sessão é do realm agora) e
+`permissao` · `papel` · `papel_permissao` · `usuario_papel` (viraram client roles). `usuario`
+perdeu nome, e-mail, hash de senha, status, fuso e idioma — tudo isso é do Keycloak, e duplicar
+criaria duas versões da verdade.
 
 ### `finance.*` — 11 tabelas
 
@@ -294,12 +297,12 @@ Todos sob `/api/v1/<modulo>/<recurso>`, sucesso envelopado em `data`, erro em `P
 
 | Núcleo | |
 |---|---|
-| `POST /core/usuarios` | Cadastro. Devolve sessão autenticada (o frontend entra direto) |
-| `GET /core/usuarios/eu` | Perfil do autenticado |
-| `POST /core/sessao` · `POST /core/sessao/renovar` · `DELETE /core/sessao` | Login · renovação com rotação · logout |
-| `POST /core/senha/recuperacao` | Sempre 204. **Envio de e-mail não implementado** |
 | `GET /core/modulos` · `PUT /core/modulos/{codigo}` | Catálogo e ativação por usuário |
-| `GET /core/permissoes` | Códigos `<modulo>.<entidade>.<acao>` dos módulos ativos |
+| `GET /core/permissoes` | Códigos `<modulo>.<entidade>.<acao>` que o token concede, nos módulos ativos |
+
+> Cadastro, login, renovação, logout e recuperação de senha **não são mais endpoints desta API**:
+> passaram para o Keycloak. `GET /core/usuarios/eu` também saiu — nome e e-mail vêm das claims do
+> token, e o banco local parou de duplicá-los.
 
 | Finance | |
 |---|---|
@@ -314,23 +317,55 @@ Todos sob `/api/v1/<modulo>/<recurso>`, sucesso envelopado em `data`, erro em `P
 
 ### Autenticação
 
-Access token JWT de 15 minutos, sem estado e **não revogável** — daí ser curto. O refresh token é
-opaco (256 bits), guardado **hasheado** em `core.sessao` e entregue em cookie `HttpOnly` +
-`SameSite=Lax` com `Path=/api/v1/core`. Toda renovação **rotaciona**: o token anterior fica
-revogado apontando para o novo, então reuso de token gasto não encontra sessão válida.
+Quem autentica é o **Keycloak** (ver [`infrastructure/`](../infrastructure/README.md)). Esta API
+não tem hash de senha, não emite token e não guarda sessão: ela **valida**. `AddJwtBearer` aponta
+`Authority` para o realm, busca a chave pública no JWKS e confere emissor, audiência, assinatura e
+validade. Rotação de chave do realm é transparente — não há mais segredo simétrico compartilhado.
 
-`Jwt:Chave` não tem valor padrão e a aplicação não sobe sem ela (`ValidateOnStart`). Em
-desenvolvimento vem de `appsettings.Development.json`; em produção, de `Jwt__Chave`.
+`Keycloak:Authority` não tem valor padrão e a aplicação não sobe sem ele (`ValidateOnStart`). Em
+desenvolvimento vem de `appsettings.Development.json`; em produção, de `Keycloak__Authority`.
+Precisa ser **exatamente** a URL que o navegador usa: o `iss` do token sai dela e a validação
+compara string com string.
+
+Três peças em `OneZ.Api/Autenticacao` sustentam o resto:
+
+- **`UsuarioAtualDaRequisicao`** lê a claim `sub` e a devolve como `Guid`. O `sub` do Keycloak é um
+  UUID, então ele **é** o identificador do usuário na plataforma — sem tabela de vínculo, e nenhuma
+  FK precisou mudar de tipo. (`MapInboundClaims = false` mantém o nome `sub` como o OIDC especifica,
+  em vez da tradução do .NET para `ClaimTypes.NameIdentifier`.)
+- **`ClientRolesDoToken`** achata `resource_access` — um objeto JSON aninhado, inútil como claim
+  única — em claims `permissao` de valor `<client>.<role>`, que reconstroem exatamente o código
+  `<modulo>.<entidade>.<acao>` que vivia em `core.permissao`.
+- **`ProvisionamentoDeUsuario`** é middleware entre `UseAuthentication` e `UseAuthorization`. Cria a
+  linha de `core.usuario` no primeiro acesso (*just-in-time*), ativa os módulos disponíveis e manda
+  cada módulo preparar os dados iniciais. É middleware porque não existe mais login: a primeira
+  requisição que a API vê pode ser qualquer uma, e todas gravam com FK para `core.usuario`. Um cache
+  em memória dos `sub` já provisionados evita um `SELECT` por requisição.
+
+**Trade-off assumido:** no fluxo client-side puro os tokens ficam na memória do JavaScript, não em
+cookie `HttpOnly`. É o modelo padrão de SPA do Keycloak e a decisão foi tomada com esse custo à
+vista — as mitigações são token de acesso curto (15 min) e rotação de refresh token, ambas
+configuradas no realm.
+
+> **Ao migrar um banco que já tinha usuários:** o `id` de `core.usuario` passa a ser o `sub` do
+> Keycloak, e nunca vai coincidir com os Guids gerados pela aplicação antes. Contas antigas ficam
+> órfãs. A migration `AutenticacaoViaKeycloak` **não apaga nada** — em desenvolvimento, recrie o
+> banco (`docker compose down -v` no backend).
 
 ### Dados de referência semeados na subida
 
-`SemeadorDoNucleo` roda a cada inicialização e é idempotente. Semeia `core.modulo` e
-`core.permissao` a partir dos manifestos que os próprios módulos publicam
-(`IModuloDaPlataforma`) — o núcleo não tem a string `"finance"` escrita em lugar nenhum — e cinco
-anos de feriados nacionais calculados em `FeriadosNacionais` (fixos mais os derivados da Páscoa),
-o que fecha na prática a lacuna da origem dos dados de **D-007**.
+`SemeadorDoNucleo` roda a cada inicialização e é idempotente. Semeia `core.modulo` a partir dos
+manifestos que os próprios módulos publicam (`IModuloDaPlataforma`) — o núcleo não tem a string
+`"finance"` escrita em lugar nenhum — e cinco anos de feriados nacionais calculados em
+`FeriadosNacionais` (fixos mais os derivados da Páscoa), o que fecha na prática a lacuna da origem
+dos dados de **D-007**.
 
-As categorias padrão de cada usuário são criadas no cadastro, pelo manifesto do Finance.
+`core.permissao` não é mais semeada: permissão virou client role no realm. `IModuloDaPlataforma.
+Permissoes` continua existindo como **catálogo** do módulo — é o que `ListarPermissoesDoUsuario`
+cruza com as roles do token —, mas quem concede é o Keycloak, e o espelho dessa lista vive em
+`infrastructure/keycloak/realms/1z-systems-realm.json`. As duas precisam andar juntas.
+
+As categorias padrão de cada usuário são criadas no primeiro acesso, pelo manifesto do Finance.
 Conta **não** é criada: categoria errada se renomeia, mas conta com saldo inicial errado
 contamina todo cálculo de saldo e patrimônio.
 

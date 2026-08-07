@@ -1,10 +1,6 @@
 import { createBrowserRouter, Navigate, type RouteObject } from 'react-router-dom'
 import { LayoutPrincipal } from '@/core/layout/LayoutPrincipal'
-import { LayoutAutenticacao } from '@/core/layout/LayoutAutenticacao'
 import { RotaProtegida } from '@/core/auth/RotaProtegida'
-import { PaginaLogin } from '@/core/auth/paginas/PaginaLogin'
-import { PaginaCadastro } from '@/core/auth/paginas/PaginaCadastro'
-import { PaginaRecuperarSenha } from '@/core/auth/paginas/PaginaRecuperarSenha'
 import { PaginaInicio } from '@/core/layout/paginas/PaginaInicio'
 import { PaginaConfiguracoes } from '@/core/layout/paginas/PaginaConfiguracoes'
 import { PaginaNaoEncontrada } from '@/core/layout/paginas/PaginaNaoEncontrada'
@@ -24,16 +20,12 @@ function rotasDosModulos(): RouteObject[] {
   }))
 }
 
+/**
+ * Não há rota pública de autenticação: login, cadastro e recuperação de senha são telas do
+ * Keycloak, servidas por ele com o tema do 1Z Systems. O roteador só conhece o app autenticado.
+ */
 export function criarRoteador() {
   return createBrowserRouter([
-    {
-      element: <LayoutAutenticacao />,
-      children: [
-        { path: '/login', element: <PaginaLogin /> },
-        { path: '/cadastro', element: <PaginaCadastro /> },
-        { path: '/recuperar-senha', element: <PaginaRecuperarSenha /> },
-      ],
-    },
     {
       element: <RotaProtegida />,
       children: [
