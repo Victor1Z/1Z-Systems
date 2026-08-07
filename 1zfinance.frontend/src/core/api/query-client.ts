@@ -43,5 +43,10 @@ export const chaves = {
     fluxoCaixa: (mes: string) => ['finance', 'dashboard', 'fluxo-caixa', mes] as const,
     gastosPorCategoria: (mes: string) =>
       ['finance', 'dashboard', 'gastos-por-categoria', mes] as const,
+    importacoes: () => ['finance', 'importacoes'] as const,
+    importacao: (id: string) => ['finance', 'importacoes', id] as const,
+    // Fora do prefixo `importacoes` de propósito: invalidar um lote não deve
+    // derrubar o cache do catálogo de regras, que muda por outro motivo.
+    regrasImportacao: () => ['finance', 'regras-importacao'] as const,
   },
 }

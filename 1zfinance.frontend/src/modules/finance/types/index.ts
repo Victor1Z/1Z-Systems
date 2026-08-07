@@ -261,6 +261,142 @@ export interface EntradaRecorrencia {
   considerarFeriados: boolean
 }
 
+// ── Importação de extratos ──────────────────────────────────────────────────
+
+/** Só OFX nesta entrega. O enum já existe para o roteador de leitores por banco. */
+export type FormatoExtrato = 'Ofx'
+
+export type StatusImportacao = 'Pendente' | 'Confirmado' | 'Descartado'
+
+/**
+ * Situação de cada linha do extrato na prévia.
+ *
+ * `RequerContaDestino` é o caso que bloqueia a confirmação: transferência é um
+ * par de linhas (D-017) e o extrato só mostra uma ponta — a outra conta tem de
+ * ser escolhida aqui.
+ */
+export type SituacaoItemImportacao =
+  | 'Pronto'
+  | 'Duplicado'
+  | 'RequerContaDestino'
+  | 'Importado'
+  | 'Ignorado'
+
+/**
+ * O que a regra afirma sobre a linha. `TRNTYPE` do OFX dá só a direção do
+ * dinheiro; isto dá a natureza — e é o que impede "Aplicação RDB" de virar
+ * despesa (D-011).
+ */
+export type ClassificacaoImportacao = 'Despesa' | 'Receita' | 'TransferenciaInterna'
+
+export type TipoCorrespondencia = 'Contem' | 'Prefixo' | 'Exato'
+
+export interface Importacao {
+  id: string
+  contaId: string
+  contaNome: string | null
+  nomeDoArquivo: string
+  formato: FormatoExtrato
+  instituicaoOrigem: string | null
+  contaNoBanco: string | null
+  periodoInicio: DataIso
+  periodoFim: DataIso
+  /** `LEDGERBAL` do arquivo — é com ele que o saldo calculado deve fechar. */
+  saldoInformado: Decimal | null
+  status: StatusImportacao
+  quantidadeLida: number
+  quantidadeImportada: number
+  /** Contadas sobre os itens; na listagem do histórico vêm zeradas. */
+  quantidadeDuplicada: number
+  quantidadePendenteDeConta: number
+  dataCriacao: string
+  dataConfirmacao: string | null
+}
+
+export interface ItemImportacao {
+  id: string
+  ordem: number
+  /** `FITID` — chave de deduplicação junto com a conta. */
+  identificadorExterno: string
+  dataMovimento: DataIso
+  /** Sempre positivo. A direção está em `ehCredito`. */
+  valor: Decimal
+  ehCredito: boolean
+  /** `MEMO` original do banco, sem recorte. */
+  memo: string
+  classificacao: ClassificacaoImportacao
+  /** Classificação e direção já combinadas — é o que será gravado. */
+  tipoTransacao: TipoTransacao
+  categoriaId: string | null
+  categoriaNome: string | null
+  categoriaCor: string | null
+  contaContrapartidaId: string | null
+  situacao: SituacaoItemImportacao
+  /** Rótulo da regra que sugeriu a classificação, para a tela explicar o porquê. */
+  regraAplicada: string | null
+  transacaoId: string | null
+}
+
+export interface PreviaImportacao {
+  importacao: Importacao
+  itens: ItemImportacao[]
+  /** Aviso, não bloqueio: o mesmo arquivo já tem um lote pendente nesta conta. */
+  arquivoJaEnviado: boolean
+}
+
+export interface RegraImportacao {
+  id: string
+  /** Já normalizado pelo backend: maiúsculas, sem acento. */
+  padrao: string
+  tipoCorrespondencia: TipoCorrespondencia
+  classificacao: ClassificacaoImportacao
+  categoriaId: string | null
+  categoriaNome: string | null
+  /** Preenchido só em regra global, que resolve a categoria por nome. */
+  nomeCategoria: string | null
+  prioridade: number
+  ativa: boolean
+  /** Regra de fábrica do sistema: visível para todos, editável por ninguém. */
+  global: boolean
+  descricao: string | null
+}
+
+export interface AjusteItemImportacao {
+  itemId: string
+  /** `false` tira a linha do lote. */
+  incluir: boolean
+  classificacao: ClassificacaoImportacao
+  categoriaId: string | null
+  contaContrapartidaId: string | null
+}
+
+export interface EntradaConfirmacaoImportacao {
+  /** Só as linhas que o usuário mexeu. */
+  ajustes: AjusteItemImportacao[]
+  /**
+   * Padrão `true`: extrato só traz o que já aconteceu, e é o que faz o saldo
+   * fechar com o `LEDGERBAL`. `false` importa tudo como `Pendente`.
+   */
+  lancarComoLiquidada: boolean
+}
+
+export interface EntradaRegraImportacao {
+  padrao: string
+  tipoCorrespondencia: TipoCorrespondencia
+  classificacao: ClassificacaoImportacao
+  categoriaId: string | null
+  ativa: boolean
+  descricao: string | null
+}
+
+export interface ConfirmacaoImportacao {
+  importacaoId: string
+  itensImportados: number
+  /** Maior que `itensImportados` quando há transferência: o par do D-017 conta duas. */
+  transacoesCriadas: number
+  itensIgnorados: number
+}
+
 // ── Filtros e consultas ─────────────────────────────────────────────────────
 
 export interface FiltrosTransacao {

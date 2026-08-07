@@ -44,6 +44,8 @@ public sealed class ManifestoDoFinance(FinanceDbContext contexto) : IModuloDaPla
         "finance.recorrencia.criar",
         "finance.recorrencia.editar",
         "finance.relatorio.visualizar",
+        "finance.importacao.visualizar",
+        "finance.importacao.criar",
     ];
 
     /// <summary>
@@ -113,6 +115,11 @@ internal static class CategoriasPadrao
         ("Salário", TipoCategoria.Receita, "#4a3aa7", ["Décimo terceiro", "Férias"]),
         ("Trabalho autônomo", TipoCategoria.Receita, "#1baf7a", ["Freelance"]),
         ("Rendimentos", TipoCategoria.Receita, "#2a78d6", ["Investimentos", "Aluguéis recebidos"]),
+        // Entrada que não é renda: acerto de conta, rateio, devolução. Já era citada como exemplo
+        // de receita em [[01 - 1Z Finance — Conceitos Financeiros]] e passou a ser necessária de
+        // fato com a importação de extratos — é onde o Pix recebido de terceiro cai por padrão,
+        // para não inflar o indicador de renda do dashboard com dinheiro que só passou pela conta.
+        ("Reembolsos", TipoCategoria.Receita, "#e87ba4", []),
         ("Outras receitas", TipoCategoria.Receita, "#eda100", []),
     ];
 }

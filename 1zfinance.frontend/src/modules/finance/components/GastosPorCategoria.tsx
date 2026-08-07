@@ -29,7 +29,7 @@ export function GastosPorCategoria({ dados, carregando = false }: GastosPorCateg
   }
 
   if (dados.length === 0) {
-    return <p className="py-8 text-center text-sm text-slate-500">Nenhum gasto no período.</p>
+    return <p className="py-8 text-center text-sm text-texto-suave">Nenhum gasto no período.</p>
   }
 
   const maior = Math.max(...dados.map((item) => Number(item.valor)), 0)
@@ -48,19 +48,19 @@ export function GastosPorCategoria({ dados, carregando = false }: GastosPorCateg
                   style={{ backgroundColor: item.cor }}
                   aria-hidden="true"
                 />
-                <span className="truncate text-slate-700">{item.categoriaNome}</span>
+                <span className="truncate text-texto">{item.categoriaNome}</span>
               </span>
 
               <span className="flex shrink-0 items-baseline gap-2">
-                <span className="tabular text-slate-900">{formatarDinheiro(item.valor)}</span>
-                <span className="tabular text-xs text-slate-400">
+                <span className="tabular text-texto-forte">{formatarDinheiro(item.valor)}</span>
+                <span className="tabular text-xs text-texto-tenue">
                   {formatarPercentual(item.participacao)}
                 </span>
               </span>
             </div>
 
             {/* Trilho recessivo + barra fina com extremidade arredondada. */}
-            <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
+            <div className="h-2 w-full overflow-hidden rounded-full bg-superficie-forte">
               <div
                 className="h-full rounded-full transition-[width] duration-300"
                 style={{

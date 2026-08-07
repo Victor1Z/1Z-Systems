@@ -8,7 +8,7 @@ export function LayoutPrincipal() {
   const [menuAberto, setMenuAberto] = useState(false)
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen bg-fundo">
       <BarraLateral aberta={menuAberto} aoFechar={() => setMenuAberto(false)} />
 
       <div className="lg:pl-64">

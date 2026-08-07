@@ -10,7 +10,7 @@ export function Cartao({ children, className }: CartaoProps) {
   return (
     <section
       className={clsx(
-        'rounded-xl border border-slate-200 bg-white shadow-sm shadow-slate-200/50',
+        'rounded-xl border border-borda bg-superficie shadow-sm shadow-sombra',
         className,
       )}
     >
@@ -27,10 +27,10 @@ interface CabecalhoCartaoProps {
 
 export function CabecalhoCartao({ titulo, descricao, acao }: CabecalhoCartaoProps) {
   return (
-    <header className="flex items-start justify-between gap-4 border-b border-slate-100 px-5 py-4">
+    <header className="flex items-start justify-between gap-4 border-b border-borda-suave px-5 py-4">
       <div>
-        <h2 className="text-sm font-semibold text-slate-900">{titulo}</h2>
-        {descricao && <p className="mt-0.5 text-xs text-slate-500">{descricao}</p>}
+        <h2 className="text-sm font-semibold text-texto-forte">{titulo}</h2>
+        {descricao && <p className="mt-0.5 text-xs text-texto-suave">{descricao}</p>}
       </div>
       {acao}
     </header>

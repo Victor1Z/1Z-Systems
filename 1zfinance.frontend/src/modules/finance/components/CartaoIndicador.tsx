@@ -13,7 +13,7 @@ interface CartaoIndicadorProps {
 }
 
 const BARRA = {
-  neutro: 'bg-slate-300',
+  neutro: 'bg-borda-forte',
   receita: 'bg-emerald-500',
   despesa: 'bg-red-500',
   alerta: 'bg-amber-500',
@@ -31,10 +31,10 @@ export function CartaoIndicador({
   carregando = false,
 }: CartaoIndicadorProps) {
   return (
-    <div className="relative overflow-hidden rounded-xl border border-slate-200 bg-white p-4">
+    <div className="relative overflow-hidden rounded-xl border border-borda bg-superficie p-4">
       <span className={clsx('absolute inset-y-0 left-0 w-1', BARRA[tom])} aria-hidden="true" />
 
-      <p className="text-xs font-medium tracking-wide text-slate-500 uppercase">{rotulo}</p>
+      <p className="text-xs font-medium tracking-wide text-texto-suave uppercase">{rotulo}</p>
 
       {carregando ? (
         <Esqueleto className="mt-2 h-8 w-32" />
@@ -44,7 +44,7 @@ export function CartaoIndicador({
         </p>
       )}
 
-      {apoio && <p className="mt-1 text-xs text-slate-500">{apoio}</p>}
+      {apoio && <p className="mt-1 text-xs text-texto-suave">{apoio}</p>}
     </div>
   )
 }

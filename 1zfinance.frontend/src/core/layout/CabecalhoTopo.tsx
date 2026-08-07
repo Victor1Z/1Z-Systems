@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useAutenticacao } from '@/core/auth/usar-auth'
+import { BotaoTema } from '@/core/theme/BotaoTema'
 import { Icone } from '@/shared/components/Icone'
 
 interface CabecalhoTopoProps {
@@ -18,22 +19,24 @@ export function CabecalhoTopo({ aoAbrirMenu }: CabecalhoTopoProps) {
   }
 
   return (
-    <header className="sticky top-0 z-20 flex h-14 items-center gap-3 border-b border-slate-200 bg-white/90 px-4 backdrop-blur sm:px-6 lg:px-8">
+    <header className="sticky top-0 z-20 flex h-14 items-center gap-3 border-b border-borda bg-superficie/90 px-4 backdrop-blur sm:px-6 lg:px-8">
       <button
         type="button"
         onClick={aoAbrirMenu}
         aria-label="Abrir menu"
-        className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 lg:hidden"
+        className="rounded-lg p-2 text-texto-suave hover:bg-superficie-forte lg:hidden"
       >
         <Icone nome="menu" />
       </button>
 
       <div className="flex-1" />
 
+      <BotaoTema />
+
       <button
         type="button"
         aria-label="Notificações"
-        className="rounded-lg p-2 text-slate-500 hover:bg-slate-100"
+        className="rounded-lg p-2 text-texto-suave hover:bg-superficie-forte"
       >
         <Icone nome="sino" />
       </button>
@@ -44,15 +47,15 @@ export function CabecalhoTopo({ aoAbrirMenu }: CabecalhoTopoProps) {
           onClick={() => setMenuUsuarioAberto((aberto) => !aberto)}
           aria-expanded={menuUsuarioAberto}
           aria-haspopup="menu"
-          className="flex items-center gap-2 rounded-lg py-1 pr-2 pl-1 hover:bg-slate-100"
+          className="flex items-center gap-2 rounded-lg py-1 pr-2 pl-1 hover:bg-superficie-forte"
         >
-          <span className="flex size-8 items-center justify-center rounded-full bg-marca-100 text-xs font-semibold text-marca-800">
+          <span className="flex size-8 items-center justify-center rounded-full bg-marca-realce text-xs font-semibold text-marca-texto">
             {iniciais(usuario?.nome)}
           </span>
-          <span className="hidden text-sm font-medium text-slate-700 sm:block">
+          <span className="hidden text-sm font-medium text-texto sm:block">
             {primeiroNome(usuario?.nome)}
           </span>
-          <Icone nome="seta-baixo" tamanho={16} className="text-slate-400" />
+          <Icone nome="seta-baixo" tamanho={16} className="text-texto-tenue" />
         </button>
 
         {menuUsuarioAberto && (
@@ -64,17 +67,17 @@ export function CabecalhoTopo({ aoAbrirMenu }: CabecalhoTopoProps) {
             />
             <div
               role="menu"
-              className="absolute right-0 z-20 mt-1 w-56 rounded-lg border border-slate-200 bg-white py-1 shadow-lg"
+              className="absolute right-0 z-20 mt-1 w-56 rounded-lg border border-borda bg-superficie py-1 shadow-lg"
             >
-              <div className="border-b border-slate-100 px-3 py-2">
-                <p className="truncate text-sm font-medium text-slate-900">{usuario?.nome}</p>
-                <p className="truncate text-xs text-slate-500">{usuario?.email}</p>
+              <div className="border-b border-borda-suave px-3 py-2">
+                <p className="truncate text-sm font-medium text-texto-forte">{usuario?.nome}</p>
+                <p className="truncate text-xs text-texto-suave">{usuario?.email}</p>
               </div>
               <button
                 type="button"
                 role="menuitem"
                 onClick={encerrarSessao}
-                className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-slate-600 hover:bg-slate-50"
+                className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-texto hover:bg-superficie-suave"
               >
                 <Icone nome="sair" tamanho={16} />
                 Sair

@@ -90,7 +90,7 @@ export function PaginaTransacoes() {
           {pagina && pagina.totalPaginas > 1 && (
             <nav
               aria-label="Paginação"
-              className="mt-4 flex items-center justify-between text-sm text-slate-500"
+              className="mt-4 flex items-center justify-between text-sm text-texto-suave"
             >
               <span>
                 Página {pagina.pagina} de {pagina.totalPaginas} · {pagina.total} lançamento(s)

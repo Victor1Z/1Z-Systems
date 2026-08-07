@@ -266,6 +266,225 @@ namespace OneZ.Finance.Infra.Data.Persistencia.Migrations
                         });
                 });
 
+            modelBuilder.Entity("OneZ.Finance.Domain.Entidades.ImportacaoDeExtrato", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("ContaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("conta_id");
+
+                    b.Property<string>("ContaNoBanco")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("conta_no_banco");
+
+                    b.Property<DateTimeOffset?>("DataConfirmacao")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("data_confirmacao");
+
+                    b.Property<DateTimeOffset>("DataCriacao")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("data_criacao")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<string>("Formato")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("formato");
+
+                    b.Property<string>("HashDoArquivo")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("hash_do_arquivo");
+
+                    b.Property<string>("IdentificadorDaInstituicao")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("identificador_da_instituicao");
+
+                    b.Property<string>("InstituicaoOrigem")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("instituicao_origem");
+
+                    b.Property<string>("NomeDoArquivo")
+                        .IsRequired()
+                        .HasMaxLength(260)
+                        .HasColumnType("character varying(260)")
+                        .HasColumnName("nome_do_arquivo");
+
+                    b.Property<DateOnly>("PeriodoFim")
+                        .HasColumnType("date")
+                        .HasColumnName("periodo_fim");
+
+                    b.Property<DateOnly>("PeriodoInicio")
+                        .HasColumnType("date")
+                        .HasColumnName("periodo_inicio");
+
+                    b.Property<int>("QuantidadeImportada")
+                        .HasColumnType("integer")
+                        .HasColumnName("quantidade_importada");
+
+                    b.Property<int>("QuantidadeLida")
+                        .HasColumnType("integer")
+                        .HasColumnName("quantidade_lida");
+
+                    b.Property<decimal?>("SaldoInformado")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("saldo_informado");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("UsuarioId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("usuario_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_importacao_de_extrato");
+
+                    b.HasIndex("ContaId", "HashDoArquivo")
+                        .HasDatabaseName("ix_importacao_conta_hash");
+
+                    b.HasIndex("UsuarioId", "DataCriacao")
+                        .HasDatabaseName("ix_importacao_usuario_data");
+
+                    b.ToTable("importacao_de_extrato", "finance", t =>
+                        {
+                            t.HasCheckConstraint("ck_importacao_conclusao_coerente", "   (status = 'Pendente'  AND data_confirmacao IS NULL)\nOR (status <> 'Pendente' AND data_confirmacao IS NOT NULL)");
+
+                            t.HasCheckConstraint("ck_importacao_formato", "\"formato\" IN ('Ofx')");
+
+                            t.HasCheckConstraint("ck_importacao_periodo", "periodo_inicio <= periodo_fim");
+
+                            t.HasCheckConstraint("ck_importacao_quantidade_coerente", "quantidade_importada >= 0 AND quantidade_importada <= quantidade_lida");
+
+                            t.HasCheckConstraint("ck_importacao_status", "\"status\" IN ('Pendente', 'Confirmado', 'Descartado')");
+                        });
+                });
+
+            modelBuilder.Entity("OneZ.Finance.Domain.Entidades.ItemDeImportacao", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid?>("CategoriaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("categoria_id");
+
+                    b.Property<string>("Classificacao")
+                        .IsRequired()
+                        .HasMaxLength(25)
+                        .HasColumnType("character varying(25)")
+                        .HasColumnName("classificacao");
+
+                    b.Property<Guid?>("ContaContrapartidaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("conta_contrapartida_id");
+
+                    b.Property<DateOnly>("DataMovimento")
+                        .HasColumnType("date")
+                        .HasColumnName("data_movimento");
+
+                    b.Property<bool>("EhCredito")
+                        .HasColumnType("boolean")
+                        .HasColumnName("eh_credito");
+
+                    b.Property<string>("IdentificadorExterno")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("identificador_externo");
+
+                    b.Property<Guid>("ImportacaoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("importacao_id");
+
+                    b.Property<string>("Memo")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("memo");
+
+                    b.Property<string>("MemoNormalizado")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("memo_normalizado");
+
+                    b.Property<int>("Ordem")
+                        .HasColumnType("integer")
+                        .HasColumnName("ordem");
+
+                    b.Property<Guid?>("RegraAplicadaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("regra_aplicada_id");
+
+                    b.Property<string>("Situacao")
+                        .IsRequired()
+                        .HasMaxLength(25)
+                        .HasColumnType("character varying(25)")
+                        .HasColumnName("situacao");
+
+                    b.Property<string>("TipoOriginal")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("tipo_original");
+
+                    b.Property<Guid?>("TransacaoContrapartidaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("transacao_contrapartida_id");
+
+                    b.Property<Guid?>("TransacaoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("transacao_id");
+
+                    b.Property<decimal>("Valor")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("valor");
+
+                    b.HasKey("Id")
+                        .HasName("pk_item_de_importacao");
+
+                    b.HasIndex("CategoriaId")
+                        .HasDatabaseName("ix_item_de_importacao_categoria_id");
+
+                    b.HasIndex("ContaContrapartidaId")
+                        .HasDatabaseName("ix_item_de_importacao_conta_contrapartida_id");
+
+                    b.HasIndex("ImportacaoId", "IdentificadorExterno")
+                        .IsUnique()
+                        .HasDatabaseName("ux_item_importacao_fitid");
+
+                    b.HasIndex("ImportacaoId", "Ordem")
+                        .HasDatabaseName("ix_item_importacao_lote_ordem");
+
+                    b.ToTable("item_de_importacao", "finance", t =>
+                        {
+                            t.HasCheckConstraint("ck_item_importacao_classificacao", "\"classificacao\" IN ('Despesa', 'Receita', 'TransferenciaInterna')");
+
+                            t.HasCheckConstraint("ck_item_importacao_situacao", "\"situacao\" IN ('Pronto', 'Duplicado', 'RequerContaDestino', 'Importado', 'Ignorado')");
+
+                            t.HasCheckConstraint("ck_item_importacao_transferencia", "   (classificacao =  'TransferenciaInterna' AND categoria_id IS NULL)\nOR (classificacao <> 'TransferenciaInterna' AND conta_contrapartida_id IS NULL)");
+
+                            t.HasCheckConstraint("ck_item_importacao_valor", "valor > 0");
+                        });
+                });
+
             modelBuilder.Entity("OneZ.Finance.Domain.Entidades.MetaFinanceira", b =>
                 {
                     b.Property<Guid>("Id")
@@ -657,6 +876,90 @@ namespace OneZ.Finance.Infra.Data.Persistencia.Migrations
                         });
                 });
 
+            modelBuilder.Entity("OneZ.Finance.Domain.Entidades.RegraDeImportacao", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<bool>("Ativa")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true)
+                        .HasColumnName("ativa");
+
+                    b.Property<Guid?>("CategoriaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("categoria_id");
+
+                    b.Property<string>("Classificacao")
+                        .IsRequired()
+                        .HasMaxLength(25)
+                        .HasColumnType("character varying(25)")
+                        .HasColumnName("classificacao");
+
+                    b.Property<string>("Descricao")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("descricao");
+
+                    b.Property<string>("NomeCategoria")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("nome_categoria");
+
+                    b.Property<string>("Padrao")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("padrao");
+
+                    b.Property<int>("Prioridade")
+                        .HasColumnType("integer")
+                        .HasColumnName("prioridade");
+
+                    b.Property<string>("TipoCorrespondencia")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("tipo_correspondencia");
+
+                    b.Property<Guid?>("UsuarioId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("usuario_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_regra_de_importacao");
+
+                    b.HasIndex("CategoriaId")
+                        .HasDatabaseName("ix_regra_de_importacao_categoria_id");
+
+                    b.HasIndex("Padrao", "TipoCorrespondencia")
+                        .IsUnique()
+                        .HasDatabaseName("ux_regra_importacao_global")
+                        .HasFilter("usuario_id IS NULL");
+
+                    b.HasIndex("UsuarioId", "Ativa")
+                        .HasDatabaseName("ix_regra_importacao_aplicavel");
+
+                    b.HasIndex("UsuarioId", "Padrao", "TipoCorrespondencia")
+                        .IsUnique()
+                        .HasDatabaseName("ux_regra_importacao_usuario")
+                        .HasFilter("usuario_id IS NOT NULL");
+
+                    b.ToTable("regra_de_importacao", "finance", t =>
+                        {
+                            t.HasCheckConstraint("ck_regra_importacao_classificacao", "\"classificacao\" IN ('Despesa', 'Receita', 'TransferenciaInterna')");
+
+                            t.HasCheckConstraint("ck_regra_importacao_correspondencia", "\"tipo_correspondencia\" IN ('Contem', 'Prefixo', 'Exato')");
+
+                            t.HasCheckConstraint("ck_regra_importacao_escopo_da_categoria", "   (usuario_id IS NULL     AND categoria_id IS NULL)\nOR (usuario_id IS NOT NULL AND nome_categoria IS NULL)");
+
+                            t.HasCheckConstraint("ck_regra_importacao_transferencia_sem_categoria", "classificacao <> 'TransferenciaInterna'\nOR (categoria_id IS NULL AND nome_categoria IS NULL)");
+                        });
+                });
+
             modelBuilder.Entity("OneZ.Finance.Domain.Entidades.Transacao", b =>
                 {
                     b.Property<Guid>("Id")
@@ -739,6 +1042,15 @@ namespace OneZ.Finance.Infra.Data.Persistencia.Migrations
                         .HasColumnType("character varying(30)")
                         .HasColumnName("forma_pagamento");
 
+                    b.Property<string>("IdentificadorExterno")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("identificador_externo");
+
+                    b.Property<Guid?>("ImportacaoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("importacao_id");
+
                     b.Property<string>("MotivoExclusao")
                         .HasColumnType("text")
                         .HasColumnName("motivo_exclusao");
@@ -810,6 +1122,10 @@ namespace OneZ.Finance.Infra.Data.Persistencia.Migrations
                     b.HasIndex("CartaoId")
                         .HasDatabaseName("ix_transacao_cartao_id");
 
+                    b.HasIndex("ImportacaoId")
+                        .HasDatabaseName("ix_transacao_importacao")
+                        .HasFilter("importacao_id IS NOT NULL");
+
                     b.HasIndex("ParcelamentoId")
                         .HasDatabaseName("ix_transacao_parcelamento")
                         .HasFilter("parcelamento_id IS NOT NULL");
@@ -829,6 +1145,11 @@ namespace OneZ.Finance.Infra.Data.Persistencia.Migrations
 
                     b.HasIndex("ContaId", "DataCompetencia")
                         .HasDatabaseName("ix_transacao_conta_competencia");
+
+                    b.HasIndex("ContaId", "IdentificadorExterno")
+                        .IsUnique()
+                        .HasDatabaseName("ux_transacao_identificador_externo")
+                        .HasFilter("identificador_externo IS NOT NULL");
 
                     b.HasIndex("RecorrenciaId", "DataCompetencia")
                         .IsUnique()
@@ -978,6 +1299,53 @@ namespace OneZ.Finance.Infra.Data.Persistencia.Migrations
                     b.Navigation("Cartao");
                 });
 
+            modelBuilder.Entity("OneZ.Finance.Domain.Entidades.ImportacaoDeExtrato", b =>
+                {
+                    b.HasOne("OneZ.Finance.Domain.Entidades.Conta", "Conta")
+                        .WithMany()
+                        .HasForeignKey("ContaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_importacao_conta");
+
+                    b.HasOne("OneZ.Finance.Infra.Data.Persistencia.Referencias.UsuarioExterno", null)
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_importacao_usuario");
+
+                    b.Navigation("Conta");
+                });
+
+            modelBuilder.Entity("OneZ.Finance.Domain.Entidades.ItemDeImportacao", b =>
+                {
+                    b.HasOne("OneZ.Finance.Domain.Entidades.Categoria", "Categoria")
+                        .WithMany()
+                        .HasForeignKey("CategoriaId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_item_importacao_categoria");
+
+                    b.HasOne("OneZ.Finance.Domain.Entidades.Conta", "ContaContrapartida")
+                        .WithMany()
+                        .HasForeignKey("ContaContrapartidaId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_item_importacao_conta_contrapartida");
+
+                    b.HasOne("OneZ.Finance.Domain.Entidades.ImportacaoDeExtrato", "Importacao")
+                        .WithMany("Itens")
+                        .HasForeignKey("ImportacaoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_item_importacao_lote");
+
+                    b.Navigation("Categoria");
+
+                    b.Navigation("ContaContrapartida");
+
+                    b.Navigation("Importacao");
+                });
+
             modelBuilder.Entity("OneZ.Finance.Domain.Entidades.MetaFinanceira", b =>
                 {
                     b.HasOne("OneZ.Finance.Domain.Entidades.Conta", "Conta")
@@ -1080,6 +1448,23 @@ namespace OneZ.Finance.Infra.Data.Persistencia.Migrations
                     b.Navigation("Recorrencia");
                 });
 
+            modelBuilder.Entity("OneZ.Finance.Domain.Entidades.RegraDeImportacao", b =>
+                {
+                    b.HasOne("OneZ.Finance.Domain.Entidades.Categoria", "Categoria")
+                        .WithMany()
+                        .HasForeignKey("CategoriaId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_regra_importacao_categoria");
+
+                    b.HasOne("OneZ.Finance.Infra.Data.Persistencia.Referencias.UsuarioExterno", null)
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasConstraintName("fk_regra_importacao_usuario");
+
+                    b.Navigation("Categoria");
+                });
+
             modelBuilder.Entity("OneZ.Finance.Domain.Entidades.Transacao", b =>
                 {
                     b.HasOne("OneZ.Finance.Domain.Entidades.Cartao", "Cartao")
@@ -1099,6 +1484,12 @@ namespace OneZ.Finance.Infra.Data.Persistencia.Migrations
                         .HasForeignKey("ContaId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_transacao_conta");
+
+                    b.HasOne("OneZ.Finance.Domain.Entidades.ImportacaoDeExtrato", null)
+                        .WithMany()
+                        .HasForeignKey("ImportacaoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_transacao_importacao");
 
                     b.HasOne("OneZ.Finance.Domain.Entidades.Parcelamento", "Parcelamento")
                         .WithMany("Parcelas")
@@ -1158,6 +1549,11 @@ namespace OneZ.Finance.Infra.Data.Persistencia.Migrations
             modelBuilder.Entity("OneZ.Finance.Domain.Entidades.Categoria", b =>
                 {
                     b.Navigation("Filhas");
+                });
+
+            modelBuilder.Entity("OneZ.Finance.Domain.Entidades.ImportacaoDeExtrato", b =>
+                {
+                    b.Navigation("Itens");
                 });
 
             modelBuilder.Entity("OneZ.Finance.Domain.Entidades.Parcelamento", b =>

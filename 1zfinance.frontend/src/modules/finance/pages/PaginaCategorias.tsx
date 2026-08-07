@@ -56,11 +56,11 @@ function ListaCategorias({ arvore, carregando, nivel = 0 }: ListaCategoriasProps
   }
 
   if (arvore.length === 0) {
-    return <p className="py-6 text-center text-sm text-slate-500">Nenhuma categoria.</p>
+    return <p className="py-6 text-center text-sm text-texto-suave">Nenhuma categoria.</p>
   }
 
   return (
-    <ul className={nivel > 0 ? 'ml-5 border-l border-slate-100 pl-3' : undefined}>
+    <ul className={nivel > 0 ? 'ml-5 border-l border-borda-suave pl-3' : undefined}>
       {arvore.map((categoria) => (
         <li key={categoria.id} className="py-1">
           <div className="flex items-center gap-2">
@@ -69,7 +69,7 @@ function ListaCategorias({ arvore, carregando, nivel = 0 }: ListaCategoriasProps
               style={{ backgroundColor: categoria.cor }}
               aria-hidden="true"
             />
-            <span className="text-sm text-slate-700">{categoria.nome}</span>
+            <span className="text-sm text-texto">{categoria.nome}</span>
             {!categoria.ativa && <Etiqueta tom="neutro">Inativa</Etiqueta>}
           </div>
 

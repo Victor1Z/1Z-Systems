@@ -5,8 +5,9 @@ Monólito modular em .NET 10 / EF Core 10 / PostgreSQL, conforme [[02 - Stack Te
 
 **Estado atual: API funcional ponta a ponta com o frontend.** Autenticação (JWT + refresh
 revogável sobre `core.sessao`), os endpoints do núcleo e todo o 1Z Finance — contas, categorias,
-transações com a máquina de estados do D-019, transferências, recorrências com o motor de datas e
-o dashboard. O frontend roda com `VITE_USAR_MOCK=false` contra esta API.
+transações com a máquina de estados do D-019, transferências, recorrências com o motor de datas,
+o dashboard e a importação de extratos OFX. O frontend roda com `VITE_USAR_MOCK=false` contra
+esta API.
 
 Fora do escopo por dependência ainda aberta: envio de e-mail (recuperação de senha registra e não
 envia), cartões e faturas (Etapa 3, D-016), antecipação de parcelas (L-03/L-04) e o job diário de
@@ -128,10 +129,11 @@ Cinco tabelas saíram na troca do provedor de identidade: `sessao` (sessão é d
 perdeu nome, e-mail, hash de senha, status, fuso e idioma — tudo isso é do Keycloak, e duplicar
 criaria duas versões da verdade.
 
-### `finance.*` — 11 tabelas
+### `finance.*` — 14 tabelas
 
 `conta` · `categoria` · `cartao` · `fatura` · `recorrencia` · `recorrencia_excecao` ·
-`parcelamento` · `transacao` · `transacao_anexo` · `orcamento` · `meta_financeira`
+`parcelamento` · `transacao` · `transacao_anexo` · `orcamento` · `meta_financeira` ·
+`importacao_de_extrato` · `item_de_importacao` · `regra_de_importacao`
 
 Sem `transferencia`: é um par de linhas em `transacao` (**D-017**). Sem `saldo_atual`: sempre
 calculado (**D-018**). Sem `moeda`: não há multimoeda no MVP (**D-020**).
@@ -314,6 +316,54 @@ Todos sob `/api/v1/<modulo>/<recurso>`, sucesso envelopado em `data`, erro em `P
 | `/finance/recorrencias` (CRUD) · `/encerrar` · `/gerar-ocorrencias` | Escopo obrigatório na edição (L-10); geração idempotente |
 | `GET /finance/dashboard/resumo` · `fluxo-caixa` · `gastos-por-categoria` | `?mesReferencia=AAAA-MM` |
 | `GET /finance/parcelamentos` | Listagem. `POST /{id}/antecipar` responde **501** — L-03/L-04 abertas |
+| `POST /finance/importacoes` (multipart) · `GET /{id}` · `POST /{id}/confirmar` · `/descartar` | Importação de extrato OFX |
+| `/finance/importacoes/regras` (CRUD) | De-para `MEMO` → categoria. Escrita só nas regras do usuário |
+
+### Importação de extratos (OFX)
+
+Os cinco passos obrigatórios de [[05 - Modelo de Dados]] (prévia, mapeamento, duplicidade,
+sugestão de categoria, confirmação) viram **dois endpoints e um estado intermediário persistido**:
+`POST /importacoes` lê o arquivo e devolve o lote `Pendente`; `POST /{id}/confirmar` aplica os
+ajustes do usuário e grava. **Entre um e outro nada existe em `finance.transacao`.**
+
+O lote é persistido em vez de a prévia ser reprocessada porque entre ler e gravar existe uma
+revisão humana: sem ele, confirmar exigiria reenviar o arquivo, e a prévia deixaria de ser
+conferível.
+
+Três peças, e nenhuma sabe da outra — é o que permite suportar um banco novo mexendo em uma só:
+
+| Peça | Responsabilidade |
+|---|---|
+| `RoteadorDeLeitoresDeExtrato` + `ILeitorDeExtrato` | bytes → `ExtratoLido`. Roteia pelo `ORG`/`FID` do cabeçalho; suportar outro banco é registrar mais um leitor no `.Ioc` |
+| `ClassificadorDeImportacao` | aplica o de-para de `MEMO`. Lógica pura, sem I/O — a peça de maior valor de teste desta funcionalidade |
+| `ServicoDeImportacao` | orquestra, deduplica contra o banco e grava |
+
+**`LeitorOfxPadrao` não usa `XmlReader`:** OFX 1.x, que é o que os bancos brasileiros emitem, é
+SGML — tags folha não fecham (`<TRNAMT>-22.90` e ponto) e todo parser XML quebra na primeira. A
+leitura direta ("texto entre a tag e o próximo `<`") vale igual nas duas versões do formato.
+
+Decisões de negócio embutidas:
+
+| Ponto | Decisão |
+|---|---|
+| Deduplicação | `ContaId + FITID`, garantida por `ux_transacao_identificador_externo` — índice único **parcial** em `transacao`, não por consulta prévia. Dois envios simultâneos não duplicam |
+| Status inicial | Nasce **liquidado**, com as três datas na `DTPOSTED`: extrato só traz o que já aconteceu, e é o que faz o saldo (D-018) fechar com o `LEDGERBAL` do arquivo. A prévia oferece importar como `Pendente` |
+| Transferência interna | `"Aplicação RDB"`, `"Pagamento de fatura"` viram o par do D-017. O extrato só mostra uma ponta, então a contrapartida é escolhida na prévia — sem ela a linha **não é importada**, nunca vira despesa por omissão (D-011) |
+| Pix recebido | Cai em **Reembolsos**, não em receita: quase sempre é acerto de conta entre pessoas, e somá-lo ao salário inflaria o indicador de renda do dashboard. Um clique na prévia reclassifica |
+| Moeda | `CURDEF` diferente de `BRL` é recusado. Sem multimoeda no MVP (D-020), converter exigiria taxa de câmbio na data |
+| Direção do dinheiro | Vem do banco e não é editável. O usuário muda despesa ↔ transferência (ambas saídas), nunca débito → receita |
+
+**`regra_de_importacao` guarda dois escopos na mesma tabela**, distinguidos por `usuario_id`:
+nulo é regra global de fábrica (semeada por `RegrasGlobaisDeImportacao`, ~180 padrões de bancos
+brasileiros), preenchido é regra do usuário, criada por ele na tela de prévia e nunca compartilhada.
+Duas tabelas foram descartadas porque o casamento de texto e a ordenação por especificidade seriam
+idênticos nas duas. A regra global aponta para categoria **por nome** — cada usuário tem a própria
+árvore, e o `Guid` de um não significa nada para outro.
+
+É o único filtro global do módulo que não é "só o que é meu": o catálogo de fábrica precisa ser
+visível para todos. O isolamento continua íntegro — regra de um usuário segue invisível para
+outro; o que se abre é o que não é de ninguém. Escrita alcança só as regras do usuário: tentar
+editar uma global responde 404, porque para efeito de escrita ela de fato não existe.
 
 ### Autenticação
 
@@ -369,6 +419,12 @@ As categorias padrão de cada usuário são criadas no primeiro acesso, pelo man
 Conta **não** é criada: categoria errada se renomeia, mas conta com saldo inicial errado
 contamina todo cálculo de saldo e patrimônio.
 
+`PreparacaoDoModuloFinance` semeia o catálogo global de `regra_de_importacao` na subida. É
+idempotente **por padrão**, e não por "a tabela está vazia": compara o que já existe e insere só o
+que falta — com a checagem ingênua, acrescentar um padrão novo nunca chegaria a quem já tem a
+tabela populada. O seed só insere: retirar padrão obsoleto é trabalho de migration, com decisão
+explícita.
+
 Em desenvolvimento as migrations são aplicadas na subida (Core antes de Finance, por causa da FK
 para `core.usuario`). Em produção isso fica com o pipeline de deploy.
 
@@ -378,6 +434,9 @@ para `core.usuario`). Em produção isso fica com o pipeline de deploy.
    e são aplicadas na criação e na geração de ocorrências; falta o agendador que varre por data.
 2. **Testes automatizados** — nenhum foi escrito. Os de maior valor, em ordem:
    `MotorDeRecorrencia` (lógica pura, cobre dia 31 em fevereiro, fim de semana e feriado),
+   `ClassificadorDeImportacao` + `LeitorOfxPadrao` (também lógica pura; um extrato de referência
+   como fixture pega regressão de precedência de regra, que é silenciosa — foi assim que se
+   descobriu que `"iFood *IFD RESTAURANTE"` caía em Restaurante em vez de Delivery),
    `ConsultasFinanceiras` contra Postgres real, e o cenário de referência do §27 do PDF.
 3. Envio de e-mail: confirmação de cadastro e recuperação de senha.
 4. Cartões e faturas (Etapa 3, D-016), que destravam L-03 e L-04 e a antecipação de parcelas.

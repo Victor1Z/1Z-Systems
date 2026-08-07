@@ -53,20 +53,20 @@ export function Modal({
       }}
       className={clsx(
         // `m-auto` restaura a centralização nativa do <dialog>, que o Preflight do Tailwind zera ao resetar margin.
-        'm-auto w-[calc(100vw-2rem)] rounded-xl bg-white p-0 shadow-xl backdrop:bg-slate-900/40',
+        'm-auto w-[calc(100vw-2rem)] rounded-xl bg-superficie p-0 shadow-xl backdrop:bg-sobreposicao',
         largura === 'larga' ? 'max-w-3xl' : 'max-w-lg',
       )}
     >
-      <header className="flex items-start justify-between gap-4 border-b border-slate-100 px-5 py-4">
+      <header className="flex items-start justify-between gap-4 border-b border-borda-suave px-5 py-4">
         <div>
-          <h2 className="text-base font-semibold text-slate-900">{titulo}</h2>
-          {descricao && <p className="mt-0.5 text-xs text-slate-500">{descricao}</p>}
+          <h2 className="text-base font-semibold text-texto-forte">{titulo}</h2>
+          {descricao && <p className="mt-0.5 text-xs text-texto-suave">{descricao}</p>}
         </div>
         <button
           type="button"
           onClick={aoFechar}
           aria-label="Fechar"
-          className="rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+          className="rounded-md p-1 text-texto-tenue hover:bg-superficie-forte hover:text-texto"
         >
           <Icone nome="x" tamanho={18} />
         </button>
@@ -75,7 +75,7 @@ export function Modal({
       <div className="max-h-[70vh] overflow-y-auto px-5 py-4">{children}</div>
 
       {rodape && (
-        <footer className="flex justify-end gap-2 border-t border-slate-100 bg-slate-50 px-5 py-3">
+        <footer className="flex justify-end gap-2 border-t border-borda-suave bg-superficie-suave px-5 py-3">
           {rodape}
         </footer>
       )}

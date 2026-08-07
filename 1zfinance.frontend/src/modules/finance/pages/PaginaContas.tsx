@@ -73,8 +73,8 @@ function CartaoConta({ conta, aoEditar }: { conta: Conta; aoEditar: () => void }
       <CorpoCartao className="flex h-full flex-col">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
-            <h2 className="truncate text-sm font-semibold text-slate-900">{conta.nome}</h2>
-            <p className="mt-0.5 text-xs text-slate-500">
+            <h2 className="truncate text-sm font-semibold text-texto-forte">{conta.nome}</h2>
+            <p className="mt-0.5 text-xs text-texto-suave">
               {ROTULO_TIPO_CONTA[conta.tipoConta]}
               {conta.instituicao ? ` · ${conta.instituicao}` : ''}
             </p>
@@ -83,7 +83,7 @@ function CartaoConta({ conta, aoEditar }: { conta: Conta; aoEditar: () => void }
         </div>
 
         <div className="mt-4 flex-1">
-          <p className="text-xs text-slate-500">Saldo atual</p>
+          <p className="text-xs text-texto-suave">Saldo atual</p>
           {isPending ? (
             <Esqueleto className="mt-1 h-7 w-28" />
           ) : (
@@ -91,13 +91,13 @@ function CartaoConta({ conta, aoEditar }: { conta: Conta; aoEditar: () => void }
           )}
 
           {/* Projetado inclui previstos e pendentes — nunca é o saldo atual. */}
-          <p className="mt-2 text-xs text-slate-500">
+          <p className="mt-2 text-xs text-texto-suave">
             Projetado: <ValorMonetario valor={saldo?.saldoProjetado} tamanho="pequeno" />
           </p>
         </div>
 
-        <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3">
-          <span className="text-xs text-slate-400">
+        <div className="mt-4 flex items-center justify-between border-t border-borda-suave pt-3">
+          <span className="text-xs text-texto-tenue">
             Desde {formatarData(conta.dataSaldoInicial)}
           </span>
           <Botao variante="discreto" tamanho="pequeno" onClick={aoEditar}>

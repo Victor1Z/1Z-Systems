@@ -7,6 +7,7 @@ import { listarModulosRegistrados } from '@/core/modules/registro'
 import { useAutenticacao } from '@/core/auth/usar-auth'
 import { keycloak } from '@/core/auth/keycloak'
 import { useNotificacoes } from '@/core/notifications/usar-notificacoes'
+import { SeletorTema } from '@/core/theme/SeletorTema'
 import { Cartao, CabecalhoCartao, CorpoCartao } from '@/shared/components/Cartao'
 import { Etiqueta } from '@/shared/components/Etiqueta'
 import { Icone } from '@/shared/components/Icone'
@@ -50,7 +51,7 @@ export function PaginaConfiguracoes() {
     <>
       <CabecalhoPagina
         titulo="Configurações"
-        descricao="Dados da conta e módulos ativos da plataforma."
+        descricao="Aparência, dados da conta e módulos ativos da plataforma."
       />
 
       <div className="flex flex-col gap-4">
@@ -77,11 +78,21 @@ export function PaginaConfiguracoes() {
               href={keycloak.createAccountUrl()}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex w-fit items-center gap-1.5 text-sm font-medium text-marca-700 hover:underline"
+              className="inline-flex w-fit items-center gap-1.5 text-sm font-medium text-marca-texto hover:underline"
             >
               Gerenciar senha e verificação em duas etapas
               <Icone nome="seta-direita" tamanho={14} />
             </a>
+          </CorpoCartao>
+        </Cartao>
+
+        <Cartao>
+          <CabecalhoCartao
+            titulo="Aparência"
+            descricao="Vale só neste navegador — a escolha não viaja com a sua conta."
+          />
+          <CorpoCartao>
+            <SeletorTema />
           </CorpoCartao>
         </Cartao>
 
@@ -118,8 +129,8 @@ export function PaginaConfiguracoes() {
 function Informacao({ rotulo, valor }: { rotulo: string; valor?: string }) {
   return (
     <div>
-      <dt className="text-xs text-slate-500">{rotulo}</dt>
-      <dd className="mt-0.5 text-sm font-medium text-slate-900">{valor ?? '—'}</dd>
+      <dt className="text-xs text-texto-suave">{rotulo}</dt>
+      <dd className="mt-0.5 text-sm font-medium text-texto-forte">{valor ?? '—'}</dd>
     </div>
   )
 }
@@ -132,23 +143,23 @@ interface LinhaModuloProps {
 
 function LinhaModulo({ modulo, salvando, aoAlternar }: LinhaModuloProps) {
   return (
-    <div className="flex items-center justify-between gap-4 rounded-lg border border-slate-200 p-4">
+    <div className="flex items-center justify-between gap-4 rounded-lg border border-borda p-4">
       <div className="min-w-0">
         <div className="flex items-center gap-2">
-          <p className="text-sm font-medium text-slate-900">{modulo.nome}</p>
+          <p className="text-sm font-medium text-texto-forte">{modulo.nome}</p>
           <Etiqueta tom="neutro">v{modulo.versao}</Etiqueta>
         </div>
-        <p className="mt-0.5 text-xs text-slate-500">{modulo.descricao}</p>
+        <p className="mt-0.5 text-xs text-texto-suave">{modulo.descricao}</p>
       </div>
 
       <label className="flex shrink-0 cursor-pointer items-center gap-2">
-        <span className="text-xs text-slate-500">{modulo.ativo ? 'Ativo' : 'Inativo'}</span>
+        <span className="text-xs text-texto-suave">{modulo.ativo ? 'Ativo' : 'Inativo'}</span>
         <input
           type="checkbox"
           checked={modulo.ativo}
           disabled={salvando}
           onChange={(evento) => aoAlternar(evento.target.checked)}
-          className="size-4 rounded border-slate-300 text-marca-700 focus:ring-marca-600 disabled:opacity-50"
+          className="size-4 rounded border-borda-forte text-marca-texto focus:ring-marca-600 disabled:opacity-50"
         />
       </label>
     </div>

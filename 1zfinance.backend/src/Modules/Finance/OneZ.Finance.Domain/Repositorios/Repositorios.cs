@@ -106,3 +106,64 @@ public interface IUnidadeDeTrabalhoFinance
 {
     Task SalvarAsync(CancellationToken cancelamento = default);
 }
+
+/// <summary>Lotes de importação de extrato e os seus itens.</summary>
+public interface IRepositorioDeImportacoes
+{
+    /// <summary>Histórico do usuário, mais recente primeiro. Sem os itens — a lista só mostra o resumo do lote.</summary>
+    Task<IReadOnlyList<ImportacaoDeExtrato>> ListarAsync(CancellationToken cancelamento = default);
+
+    /// <summary>
+    /// Um lote com <b>todos</b> os itens carregados. É o que a tela de prévia consome, e é a
+    /// única consulta desta funcionalidade que traz coleção grande de propósito.
+    /// </summary>
+    Task<ImportacaoDeExtrato?> ObterComItensAsync(Guid id, CancellationToken cancelamento = default);
+
+    /// <summary>
+    /// <c>FITID</c>s desta conta que já viraram transação, restrito aos do arquivo.
+    /// </summary>
+    /// <remarks>
+    /// É o passo 3 do fluxo obrigatório ("identificar possíveis duplicidades"), consultado em uma
+    /// query só em vez de uma por linha. Precisa enxergar transação <b>excluída logicamente</b>:
+    /// o <c>FITID</c> dela continua ocupando o índice único, e ignorá-la faria a confirmação
+    /// falhar no banco depois de a prévia ter dito que estava tudo certo.
+    /// </remarks>
+    Task<IReadOnlySet<string>> ObterIdentificadoresJaImportadosAsync(
+        Guid contaId,
+        IReadOnlyCollection<string> identificadores,
+        CancellationToken cancelamento = default);
+
+    /// <summary>Lote pendente do mesmo arquivo (mesmo hash) nesta conta, se houver.</summary>
+    Task<ImportacaoDeExtrato?> ObterPendentePorHashAsync(
+        Guid contaId,
+        string hashDoArquivo,
+        CancellationToken cancelamento = default);
+
+    void Adicionar(ImportacaoDeExtrato importacao);
+}
+
+/// <summary>Regras de <c>MEMO</c> — as globais do sistema e as do usuário autenticado.</summary>
+public interface IRepositorioDeRegrasDeImportacao
+{
+    /// <summary>
+    /// Regras aplicáveis ao usuário: as dele <b>mais</b> as globais. É o conjunto que alimenta o
+    /// <c>ClassificadorDeImportacao</c>.
+    /// </summary>
+    Task<IReadOnlyList<RegraDeImportacao>> ListarAplicaveisAsync(CancellationToken cancelamento = default);
+
+    /// <summary>Só as do usuário — o que a tela de regras permite editar.</summary>
+    Task<IReadOnlyList<RegraDeImportacao>> ListarDoUsuarioAsync(CancellationToken cancelamento = default);
+
+    Task<RegraDeImportacao?> ObterDoUsuarioAsync(Guid id, CancellationToken cancelamento = default);
+
+    /// <summary>Impede que o usuário cadastre o mesmo padrão duas vezes.</summary>
+    Task<bool> ExisteDoUsuarioAsync(
+        string padraoNormalizado,
+        TipoCorrespondencia tipoCorrespondencia,
+        Guid? ignorandoId,
+        CancellationToken cancelamento = default);
+
+    void Adicionar(RegraDeImportacao regra);
+
+    void Remover(RegraDeImportacao regra);
+}

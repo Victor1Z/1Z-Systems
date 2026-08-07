@@ -56,9 +56,9 @@ export function PaginaRecorrencias() {
           descricao="Cadastre aluguel, salário, assinaturas — tudo o que se repete em intervalo fixo."
         />
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+        <div className="overflow-x-auto rounded-xl border border-borda bg-superficie">
           <table className="w-full min-w-3xl text-left text-sm">
-            <thead className="border-b border-slate-200 bg-slate-50 text-xs tracking-wide text-slate-500 uppercase">
+            <thead className="border-b border-borda bg-superficie-suave text-xs tracking-wide text-texto-suave uppercase">
               <tr>
                 <th scope="col" className="px-4 py-3 font-medium">Descrição</th>
                 <th scope="col" className="px-4 py-3 font-medium">Frequência</th>
@@ -72,11 +72,11 @@ export function PaginaRecorrencias() {
               </tr>
             </thead>
 
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-borda-suave">
               {(recorrencias ?? []).map((recorrencia) => (
-                <tr key={recorrencia.id} className="hover:bg-slate-50">
+                <tr key={recorrencia.id} className="hover:bg-superficie-suave">
                   <td className="px-4 py-3">
-                    <p className="font-medium text-slate-900">{recorrencia.descricao}</p>
+                    <p className="font-medium text-texto-forte">{recorrencia.descricao}</p>
                     <div className="mt-0.5 flex gap-1">
                       <Etiqueta tom={recorrencia.tipoTransacao === 'Receita' ? 'positivo' : 'neutro'}>
                         {recorrencia.tipoTransacao}
@@ -86,25 +86,25 @@ export function PaginaRecorrencias() {
                     </div>
                   </td>
 
-                  <td className="px-4 py-3 text-slate-600">
+                  <td className="px-4 py-3 text-texto">
                     {descreverFrequencia(
                       recorrencia.intervaloFrequencia,
                       recorrencia.unidadeFrequencia,
                     )}
                   </td>
 
-                  <td className="px-4 py-3 whitespace-nowrap text-slate-600">
+                  <td className="px-4 py-3 whitespace-nowrap text-texto">
                     {formatarData(recorrencia.proximaExecucao)}
                   </td>
 
-                  <td className="px-4 py-3 text-slate-600">
+                  <td className="px-4 py-3 text-texto">
                     {ROTULO_TIPO_ENCERRAMENTO[recorrencia.tipoEncerramento]}
                     {recorrencia.dataFim && ` · ${formatarData(recorrencia.dataFim)}`}
                     {recorrencia.quantidadeOcorrencias &&
                       ` · ${recorrencia.quantidadeOcorrencias}×`}
                   </td>
 
-                  <td className="tabular px-4 py-3 text-slate-600">
+                  <td className="tabular px-4 py-3 text-texto">
                     {recorrencia.ocorrenciasGeradas}
                   </td>
 

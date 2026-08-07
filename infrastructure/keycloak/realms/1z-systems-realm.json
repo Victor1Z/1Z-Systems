@@ -146,7 +146,9 @@
               "recorrencia.visualizar",
               "recorrencia.criar",
               "recorrencia.editar",
-              "relatorio.visualizar"
+              "relatorio.visualizar",
+              "importacao.visualizar",
+              "importacao.criar"
             ]
           }
         },
@@ -169,7 +171,9 @@
         { "name": "recorrencia.visualizar", "description": "Ver recorrências", "clientRole": true },
         { "name": "recorrencia.criar", "description": "Criar recorrências", "clientRole": true },
         { "name": "recorrencia.editar", "description": "Editar recorrências", "clientRole": true },
-        { "name": "relatorio.visualizar", "description": "Ver relatórios", "clientRole": true }
+        { "name": "relatorio.visualizar", "description": "Ver relatórios", "clientRole": true },
+        { "name": "importacao.visualizar", "description": "Ver importações de extrato", "clientRole": true },
+        { "name": "importacao.criar", "description": "Importar extrato bancário", "clientRole": true }
       ]
     }
   },

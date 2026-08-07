@@ -12,11 +12,11 @@ export function TelaCarregando({ mensagem = 'Carregando…', modo = 'tela' }: Te
       role="status"
       aria-live="polite"
       className={clsx(
-        'flex flex-col items-center justify-center gap-3 text-slate-500',
+        'flex flex-col items-center justify-center gap-3 text-texto-suave',
         modo === 'tela' ? 'min-h-screen' : 'min-h-64',
       )}
     >
-      <svg className="size-7 animate-spin text-marca-700" viewBox="0 0 24 24" fill="none">
+      <svg className="size-7 animate-spin text-marca-texto" viewBox="0 0 24 24" fill="none">
         <circle cx="12" cy="12" r="9" stroke="currentColor" strokeOpacity="0.2" strokeWidth="3" />
         <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
       </svg>
@@ -27,5 +27,5 @@ export function TelaCarregando({ mensagem = 'Carregando…', modo = 'tela' }: Te
 
 /** Placeholder de conteúdo enquanto uma consulta ainda não respondeu. */
 export function Esqueleto({ className }: { className?: string }) {
-  return <div className={clsx('animate-pulse rounded bg-slate-200', className)} aria-hidden="true" />
+  return <div className={clsx('animate-pulse rounded bg-borda', className)} aria-hidden="true" />
 }

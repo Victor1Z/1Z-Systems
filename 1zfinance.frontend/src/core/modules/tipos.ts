@@ -82,3 +82,7 @@ export type NomeIcone =
   | 'x'
   | 'menu'
   | 'busca'
+  | 'importar'
+  | 'sol'
+  | 'lua'
+  | 'monitor'

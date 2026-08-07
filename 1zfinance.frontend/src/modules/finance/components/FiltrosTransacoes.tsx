@@ -22,7 +22,7 @@ export function FiltrosTransacoes({ filtros, aoAlterar, aoLimpar }: FiltrosTrans
   }
 
   return (
-    <div className="mb-4 grid gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-4">
+    <div className="mb-4 grid gap-3 rounded-xl border border-borda bg-superficie p-4 sm:grid-cols-2 lg:grid-cols-4">
       <CampoTexto
         rotulo="Buscar"
         placeholder="Descrição do lançamento"

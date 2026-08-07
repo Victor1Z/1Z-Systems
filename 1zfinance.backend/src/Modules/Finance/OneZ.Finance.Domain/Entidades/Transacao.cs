@@ -61,6 +61,24 @@ public class Transacao : EntidadeBase, IPertenceAoUsuario, IExclusaoLogica
     /// </summary>
     public Guid? TransferenciaId { get; private set; }
 
+    /// <summary>Lote de importação que originou o lançamento. Nulo em lançamento digitado à mão.</summary>
+    public Guid? ImportacaoId { get; private set; }
+
+    /// <summary>
+    /// <c>FITID</c> da linha do extrato que virou este lançamento.
+    /// </summary>
+    /// <remarks>
+    /// É a metade não óbvia da chave de deduplicação <c>ContaId + FITID</c> (Campo 7 da análise de
+    /// importação), garantida por índice único <b>parcial</b> no banco — a mesma técnica de
+    /// <c>ux_recorrencia_ocorrencia</c>. Ficar na <c>Transacao</c>, e não só na tabela do lote, é
+    /// o que faz a garantia valer mesmo se o histórico de importações for expurgado depois.
+    ///
+    /// Preenchido apenas na ponta que <b>estava no extrato</b>: numa transferência importada, a
+    /// contrapartida é um lançamento inferido, não uma linha lida, e herdar o <c>FITID</c> ali
+    /// afirmaria que o outro banco reportou algo que ele nunca reportou.
+    /// </remarks>
+    public string? IdentificadorExterno { get; private set; }
+
     public TipoTransacao TipoTransacao { get; private set; }
 
     public string Descricao { get; private set; } = null!;
@@ -244,6 +262,133 @@ public class Transacao : EntidadeBase, IPertenceAoUsuario, IExclusaoLogica
         ocorrencia.RecorrenciaId = recorrencia.Id;
 
         return ocorrencia;
+    }
+
+    /// <summary>
+    /// Lançamento vindo de uma linha de extrato bancário. Nasce <b>liquidado</b>.
+    /// </summary>
+    /// <remarks>
+    /// Extrato só traz o que já aconteceu: a linha existe porque o dinheiro se moveu. Por isso as
+    /// três datas colapsam na <c>DTPOSTED</c> e o valor efetivo é o próprio valor lido — é assim
+    /// que o saldo calculado (D-018) fecha com o <c>LEDGERBAL</c> que o banco informou no arquivo.
+    /// Importar como <c>Pendente</c> deixaria o saldo errado até o usuário liquidar 70 lançamentos
+    /// à mão, que é justamente o trabalho manual que esta funcionalidade existe para eliminar.
+    ///
+    /// A alternativa continua disponível quando o usuário a pedir na prévia: veja
+    /// <paramref name="jaLiquidada"/>.
+    /// </remarks>
+    /// <param name="jaLiquidada">
+    /// <c>false</c> importa como <c>Pendente</c>, para quem prefere conferir antes de deixar o
+    /// lançamento afetar o saldo.
+    /// </param>
+    public static Transacao CriarDeImportacao(
+        Guid usuarioId,
+        Guid contaId,
+        Guid importacaoId,
+        string? identificadorExterno,
+        TipoTransacao tipoTransacao,
+        string descricao,
+        decimal valor,
+        DateOnly dataMovimento,
+        DateTimeOffset agora,
+        Guid? categoriaId = null,
+        FormaPagamento? formaPagamento = null,
+        bool jaLiquidada = true)
+    {
+        var ehTransferencia = tipoTransacao
+            is TipoTransacao.TransferenciaSaida
+            or TipoTransacao.TransferenciaEntrada;
+
+        var transacao = Criar(
+            usuarioId,
+            tipoTransacao,
+            descricao,
+            valor,
+            // Competência, vencimento e liquidação são a mesma data: o extrato reporta o
+            // movimento efetivo, não uma obrigação com prazo. Separá-las aqui seria inventar
+            // informação que o arquivo não traz.
+            dataCompetencia: dataMovimento,
+            dataVencimento: dataMovimento,
+            agora,
+            contaId: contaId,
+            categoriaId: ehTransferencia ? null : categoriaId,
+            formaPagamento: formaPagamento,
+            status: StatusTransacao.Pendente,
+            // Transferência é movimentação interna e nunca consome orçamento (D-011).
+            entraNoOrcamento: !ehTransferencia);
+
+        transacao.ImportacaoId = importacaoId;
+        transacao.IdentificadorExterno = string.IsNullOrWhiteSpace(identificadorExterno)
+            ? null
+            : identificadorExterno.Trim();
+
+        if (jaLiquidada)
+        {
+            transacao.Liquidar(dataMovimento, valor, agora, formaPagamento);
+        }
+
+        return transacao;
+    }
+
+    /// <summary>
+    /// Par de transferência (D-017) originado de <b>uma</b> linha de extrato.
+    /// </summary>
+    /// <remarks>
+    /// O extrato mostra só um lado do movimento — "Aplicação RDB" sai da conta corrente, mas o
+    /// arquivo dela nada diz sobre onde o dinheiro entrou. A contrapartida é escolhida pelo
+    /// usuário na prévia e o lançamento dela é <b>inferido</b>: por isso ela não recebe
+    /// <see cref="IdentificadorExterno"/>, e um import futuro do extrato daquela outra conta
+    /// ainda consegue reconhecer a linha real como novidade em vez de duplicata.
+    /// </remarks>
+    /// <param name="ehEntradaNaContaDoExtrato">
+    /// <c>true</c> quando a linha é crédito: a conta do extrato <b>recebe</b> e a contrapartida
+    /// é a origem. <c>false</c> inverte os dois.
+    /// </param>
+    public static (Transacao NoExtrato, Transacao Contrapartida) CriarParDeTransferenciaImportada(
+        Guid usuarioId,
+        Guid contaDoExtratoId,
+        Guid contaContrapartidaId,
+        Guid importacaoId,
+        string? identificadorExterno,
+        bool ehEntradaNaContaDoExtrato,
+        string descricao,
+        decimal valor,
+        DateOnly dataMovimento,
+        DateTimeOffset agora,
+        bool jaLiquidada = true)
+    {
+        ExcecaoDeDominio.Exigir(
+            contaDoExtratoId != contaContrapartidaId,
+            "A conta do extrato e a contrapartida da transferência devem ser diferentes.");
+
+        Transacao Ponta(Guid contaId, TipoTransacao tipo, string? fitid) => CriarDeImportacao(
+            usuarioId,
+            contaId,
+            importacaoId,
+            fitid,
+            tipo,
+            descricao,
+            valor,
+            dataMovimento,
+            agora,
+            jaLiquidada: jaLiquidada);
+
+        var noExtrato = Ponta(
+            contaDoExtratoId,
+            ehEntradaNaContaDoExtrato ? TipoTransacao.TransferenciaEntrada : TipoTransacao.TransferenciaSaida,
+            identificadorExterno);
+
+        var contrapartida = Ponta(
+            contaContrapartidaId,
+            ehEntradaNaContaDoExtrato ? TipoTransacao.TransferenciaSaida : TipoTransacao.TransferenciaEntrada,
+            fitid: null);
+
+        var transferenciaId = Guid.CreateVersion7();
+
+        noExtrato.TransferenciaId = transferenciaId;
+        contrapartida.TransferenciaId = transferenciaId;
+
+        return (noExtrato, contrapartida);
     }
 
     /// <summary>Parcela <c>numeroParcela</c>/<c>totalParcelas</c> de um parcelamento.</summary>

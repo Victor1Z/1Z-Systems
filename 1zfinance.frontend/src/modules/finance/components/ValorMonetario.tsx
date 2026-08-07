@@ -29,18 +29,20 @@ export function ValorMonetario({
   const movimento = tipo ? movimentoDoTipo(tipo) : null
   const numero = Number(valor ?? 0)
 
+  // Os tokens de `globais.css`, não `emerald-600`/`red-600` crus: no tema escuro
+  // eles sobem de tom sozinhos, e verde-escuro sobre fundo escuro é ilegível.
   const cor = movimento
     ? {
-        entrada: 'text-emerald-600',
-        saida: 'text-red-600',
+        entrada: 'text-receita',
+        saida: 'text-despesa',
         // Transferência não é receita nem despesa (D-011) — sem cor de sinal.
-        neutro: 'text-indigo-600',
+        neutro: 'text-transferencia',
       }[movimento]
     : colorirPorSinal
       ? numero < 0
-        ? 'text-red-600'
-        : 'text-slate-900'
-      : 'text-slate-900'
+        ? 'text-despesa'
+        : 'text-texto-forte'
+      : 'text-texto-forte'
 
   return (
     <span className={clsx('tabular whitespace-nowrap', TAMANHOS[tamanho], cor, className)}>

@@ -1,9 +1,13 @@
 import type {
+  ClassificacaoImportacao,
   FormaPagamento,
   RegraDiaInexistente,
   RegraFimDeSemana,
+  SituacaoItemImportacao,
+  StatusImportacao,
   StatusTransacao,
   TipoConta,
+  TipoCorrespondencia,
   TipoEncerramento,
   TipoTransacao,
   UnidadeFrequencia,
@@ -71,6 +75,48 @@ export const ROTULO_REGRA_FIM_DE_SEMANA: Record<RegraFimDeSemana, string> = {
   Manter: 'Manter no fim de semana',
   Antecipar: 'Antecipar para o dia útil anterior',
   Adiar: 'Adiar para o próximo dia útil',
+}
+
+export const ROTULO_CLASSIFICACAO_IMPORTACAO: Record<ClassificacaoImportacao, string> = {
+  Despesa: 'Despesa',
+  Receita: 'Receita',
+  TransferenciaInterna: 'Transferência entre contas',
+}
+
+export const ROTULO_TIPO_CORRESPONDENCIA: Record<TipoCorrespondencia, string> = {
+  Contem: 'Contém o trecho',
+  Prefixo: 'Começa com o trecho',
+  Exato: 'É exatamente o trecho',
+}
+
+export const ROTULO_STATUS_IMPORTACAO: Record<StatusImportacao, string> = {
+  Pendente: 'Aguardando confirmação',
+  Confirmado: 'Importado',
+  Descartado: 'Descartado',
+}
+
+export const ROTULO_SITUACAO_ITEM: Record<SituacaoItemImportacao, string> = {
+  Pronto: 'Pronto',
+  Duplicado: 'Já importado',
+  RequerContaDestino: 'Falta a outra conta',
+  Importado: 'Importado',
+  Ignorado: 'Fora do lote',
+}
+
+/**
+ * Classificações que uma linha aceita, dada a direção do dinheiro no extrato.
+ *
+ * A direção é fato do banco e não se altera: um débito nunca vira receita. O
+ * que o usuário decide é a **natureza** — se aquela saída é despesa ou
+ * transferência para outra conta dele.
+ */
+export function classificacoesPossiveis(ehCredito: boolean): ClassificacaoImportacao[] {
+  return [ehCredito ? 'Receita' : 'Despesa', 'TransferenciaInterna']
+}
+
+/** Só o que está `Pronto` vira transação — o resto fica de fora do lote. */
+export function itemEntraNaImportacao(situacao: SituacaoItemImportacao): boolean {
+  return situacao === 'Pronto'
 }
 
 /** Converte um `Record` de rótulos em opções para `<CampoSelecao>`. */

@@ -39,7 +39,8 @@ src/
 │   ├── layout/     layout principal, barra lateral, cabeçalho
 │   ├── modules/    contrato de módulo, registro, menu dinâmico
 │   ├── notifications/
-│   └── permissions/
+│   ├── permissions/
+│   └── theme/      claro, escuro ou o padrão do sistema
 ├── modules/
 │   └── finance/    1Z Finance — api, components, hooks, pages, routes, schemas, types, utils
 ├── shared/         componentes, hooks, formatação e validação genéricos
@@ -62,6 +63,34 @@ arquivo do núcleo muda — princípio arquitetural nº 7.
 
 Estar no registro não significa estar visível: `GuardaModulo` verifica
 `CoreUsuarioModulo.Ativo` antes de renderizar qualquer rota do módulo.
+
+## Tema claro e escuro
+
+Três opções: **claro**, **escuro** e **sistema** — esta última é o padrão de quem
+nunca escolheu, e acompanha o sistema operacional em tempo real. Trocar pelo
+ícone no cabeçalho (cicla entre as três) ou em **Configurações → Aparência**. A
+escolha vive no `localStorage` (`1z:tema`), não na conta: é preferência deste
+navegador.
+
+Nenhum componente sabe qual tema está ativo. A interface é pintada com **tokens
+semânticos** declarados em `src/assets/estilos/globais.css` — `bg-superficie`,
+`text-texto-suave`, `border-borda`, `text-receita` —, e é o valor de cada token
+que troca no bloco `.dark`. Por isso a regra de ouro do arquivo vale literalmente:
+
+> nenhum componente deve usar cor literal
+
+`bg-white` ou `text-slate-500` num componente novo funcionaria no claro e
+quebraria no escuro. O mesmo vale dentro de SVG: use `className="stroke-borda"`,
+nunca `stroke="#e2e8f0"`.
+
+Os poucos casos em que o tom precisa mudar de escala (etiquetas coloridas,
+avisos) usam o variante `dark:`, definido por classe em `@custom-variant` — não
+por `prefers-color-scheme`, senão o modo fixo não teria como vencer o sistema.
+
+Quem aplica a classe `.dark` na **primeira pintura** é o script inline do
+`index.html`; sem ele, quem usa o escuro veria um lampejo branco a cada
+carregamento. Ele lê a mesma chave que o `ProvedorTema` — se uma mudar, a outra
+muda junto.
 
 ## Decisões que o código respeita
 

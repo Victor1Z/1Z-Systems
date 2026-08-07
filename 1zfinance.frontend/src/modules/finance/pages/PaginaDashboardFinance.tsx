@@ -63,7 +63,7 @@ export function PaginaDashboardFinance() {
       </div>
 
       {dados && dados.quantidadeAtrasadas > 0 && (
-        <div className="mt-4 flex flex-wrap items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+        <div className="mt-4 flex flex-wrap items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/12 dark:text-amber-200">
           <strong className="font-semibold">
             {dados.quantidadeAtrasadas} lançamento(s) em atraso
           </strong>

@@ -6,6 +6,24 @@
     <meta name="description" content="1Z Systems — sua vida em um só sistema." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>1Z Systems</title>
+    <!--
+      Tema aplicado antes do primeiro pixel. Se isso esperasse o React montar,
+      quem usa modo escuro veria um lampejo branco a cada carregamento.
+      A chave é a mesma de `src/core/theme/contexto.ts` (CHAVE_TEMA).
+    -->
+    <script>
+      ;(function () {
+        try {
+          var salvo = localStorage.getItem('1z:tema')
+          var escuro =
+            salvo === 'escuro' ||
+            (salvo !== 'claro' && matchMedia('(prefers-color-scheme: dark)').matches)
+          if (escuro) document.documentElement.classList.add('dark')
+        } catch (e) {
+          /* Sem localStorage: fica no claro até o provedor assumir. */
+        }
+      })()
+    </script>
   </head>
   <body>
     <div id="root"></div>

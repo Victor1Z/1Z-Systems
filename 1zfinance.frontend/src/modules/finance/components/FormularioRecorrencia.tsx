@@ -232,7 +232,7 @@ export function FormularioRecorrencia({
           {...register('valorVariavel')}
         />
 
-        <hr className="border-slate-100 sm:col-span-2" />
+        <hr className="border-borda-suave sm:col-span-2" />
 
         <CampoTexto
           rotulo="Repetir a cada"
@@ -289,7 +289,7 @@ export function FormularioRecorrencia({
           />
         )}
 
-        <hr className="border-slate-100 sm:col-span-2" />
+        <hr className="border-borda-suave sm:col-span-2" />
 
         <CampoSelecao
           rotulo="Quando o dia não existir no mês"
