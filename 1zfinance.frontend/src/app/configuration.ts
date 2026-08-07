@@ -17,6 +17,16 @@ export const configuracao = {
     prefixo: obrigatoria('VITE_API_PREFIXO', '/api/v1'),
     usarMock: (import.meta.env.VITE_USAR_MOCK ?? 'false') === 'true',
   },
+  /**
+   * Provedor de identidade. A URL precisa ser exatamente a mesma configurada em
+   * `Keycloak:Authority` no backend — o `iss` do token é montado a partir dela, e a API compara
+   * emissor string com string.
+   */
+  keycloak: {
+    url: obrigatoria('VITE_KEYCLOAK_URL', 'http://localhost:8080'),
+    realm: obrigatoria('VITE_KEYCLOAK_REALM', '1z-systems'),
+    clientId: obrigatoria('VITE_KEYCLOAK_CLIENT_ID', 'onez-frontend'),
+  },
   produto: {
     nome: '1Z Systems',
     nomeCurto: '1Z',

@@ -1,4 +1,3 @@
-using System.Text;
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Mvc;
@@ -32,7 +31,11 @@ if (string.IsNullOrWhiteSpace(conexao))
 
 construtor.Services.AddHttpContextAccessor();
 construtor.Services.AddScoped<IUsuarioAtual, UsuarioAtualDaRequisicao>();
+construtor.Services.AddScoped<IPermissoesDoUsuario, PermissoesDaRequisicao>();
 construtor.Services.AddSingleton<IRelogio, RelogioDoSistema>();
+
+// Guarda os `sub` já provisionados — ver ProvisionamentoDeUsuario.
+construtor.Services.AddMemoryCache();
 
 // Cada módulo se registra por conta própria, através do seu projeto .Ioc. O host não conhece
 // as entidades, os DbContext nem os casos de uso de nenhum deles.
@@ -40,50 +43,66 @@ construtor.Services.AdicionarModuloCore(conexao);
 construtor.Services.AdicionarModuloFinance(conexao);
 
 // ── Autenticação ────────────────────────────────────────────────────────────────
-// As duas implementações vivem no host porque hash de senha e JWT são infraestrutura de entrada,
-// não de dados: o Infra.Data de cada módulo continua sendo só persistência. A Application declara
-// as interfaces e nunca sabe qual algoritmo foi escolhido.
+// Quem autentica é o Keycloak (infrastructure/). A API só **valida** o token: busca a chave
+// pública no JWKS do realm e confere emissor, audiência, assinatura e validade. Não há hash de
+// senha, emissão de token nem cookie de sessão neste processo — nada disso é responsabilidade da
+// aplicação desde a troca do provedor de identidade.
 
 construtor.Services
-    .AddOptions<OpcoesDeJwt>()
-    .Bind(construtor.Configuration.GetSection(OpcoesDeJwt.Secao))
+    .AddOptions<OpcoesDeKeycloak>()
+    .Bind(construtor.Configuration.GetSection(OpcoesDeKeycloak.Secao))
     .ValidateDataAnnotations()
-    // Falha na subida, não na primeira requisição: chave de assinatura ausente é erro de
-    // implantação, e descobri-lo no primeiro login seria descobrir tarde.
+    // Falha na subida, não na primeira requisição: Authority ausente é erro de implantação, e
+    // descobri-lo no primeiro acesso seria descobrir tarde.
     .ValidateOnStart();
 
-construtor.Services.AddScoped<IHashDeSenha, HashDeSenhaPbkdf2>();
-construtor.Services.AddScoped<IEmissorDeTokens, EmissorDeTokensJwt>();
-construtor.Services.AddScoped<CookieDeSessao>();
-
-var opcoesDeJwt = construtor.Configuration.GetSection(OpcoesDeJwt.Secao).Get<OpcoesDeJwt>()
-    ?? throw new InvalidOperationException("Seção 'Jwt' ausente na configuração.");
+var opcoesDeKeycloak = construtor.Configuration.GetSection(OpcoesDeKeycloak.Secao).Get<OpcoesDeKeycloak>()
+    ?? throw new InvalidOperationException("Seção 'Keycloak' ausente na configuração.");
 
 construtor.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(opcoes =>
     {
+        // Authority + descoberta OIDC no lugar da chave simétrica: a rotação de chave do realm
+        // passa a ser transparente para a API, que rebusca o JWKS sozinha.
+        opcoes.Authority = opcoesDeKeycloak.Authority;
+        opcoes.RequireHttpsMetadata = opcoesDeKeycloak.ExigirMetadadosHttps;
+
+        // O .NET renomeia `sub` para ClaimTypes.NameIdentifier por padrão. Desligado aqui para
+        // que o nome do claim seja o que o OIDC especifica e o token realmente traz — é de `sub`
+        // que UsuarioAtualDaRequisicao lê o identificador do usuário.
+        opcoes.MapInboundClaims = false;
+
         opcoes.TokenValidationParameters = new TokenValidationParameters
         {
             ValidateIssuer = true,
-            ValidIssuer = opcoesDeJwt.Emissor,
+            ValidIssuer = opcoesDeKeycloak.Authority,
             ValidateAudience = true,
-            ValidAudience = opcoesDeJwt.Audiencia,
+            ValidAudience = opcoesDeKeycloak.Audiencia,
             ValidateIssuerSigningKey = true,
-            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(opcoesDeJwt.Chave)),
             ValidateLifetime = true,
-            // Padrão do .NET é 5 minutos de tolerância, o que estenderia na prática um token de
-            // 15 minutos para 20 — e é o interceptor de renovação do frontend que deve resolver
-            // a expiração, não uma folga silenciosa no servidor.
+            NameClaimType = "preferred_username",
+            // Continua zero, pela mesma razão de antes: 5 minutos de tolerância padrão
+            // estenderiam na prática um token de 15 minutos para 20. Quem resolve a expiração é
+            // o keycloak-js no frontend, não uma folga silenciosa no servidor.
             ClockSkew = TimeSpan.Zero,
+        };
+
+        // As client roles do Keycloak chegam aninhadas em `resource_access`; sem achatá-las, a
+        // aplicação não consegue ler permissão como lista de códigos. Ver ClientRolesDoToken.
+        opcoes.Events = new JwtBearerEvents
+        {
+            OnTokenValidated = ClientRolesDoToken.AchatarAsync,
         };
     });
 
 construtor.Services.AddAuthorization();
 
 // ── CORS ────────────────────────────────────────────────────────────────────────
-// AllowCredentials é obrigatório: o cookie HttpOnly do refresh token não trafega sem ele. E com
-// credenciais, a especificação proíbe curinga na origem — daí a lista explícita.
+// Sem AllowCredentials: o refresh token deixou de viajar em cookie para a API. O que o navegador
+// manda agora é o cabeçalho Authorization, que não é credencial no sentido do CORS. A lista
+// explícita de origens continua — é o que impede qualquer site de chamar a API com o token de
+// um usuário logado.
 
 const string PoliticaDeCors = "frontend";
 
@@ -94,8 +113,7 @@ var origensPermitidas = construtor.Configuration
 construtor.Services.AddCors(opcoes => opcoes.AddPolicy(PoliticaDeCors, politica => politica
     .WithOrigins(origensPermitidas)
     .AllowAnyHeader()
-    .AllowAnyMethod()
-    .AllowCredentials()));
+    .AllowAnyMethod()));
 
 // ── Serialização e erros ────────────────────────────────────────────────────────
 
@@ -169,6 +187,12 @@ if (!aplicacao.Environment.IsDevelopment())
 aplicacao.UseCors(PoliticaDeCors);
 
 aplicacao.UseAuthentication();
+
+// Entre autenticação e autorização de propósito: precisa do `sub` já lido do token (só existe
+// depois de UseAuthentication) e precisa rodar antes de qualquer endpoint gravar algo com FK
+// para core.usuario. Ver ProvisionamentoDeUsuario.
+aplicacao.UseMiddleware<ProvisionamentoDeUsuario>();
+
 aplicacao.UseAuthorization();
 
 aplicacao.MapControllers();

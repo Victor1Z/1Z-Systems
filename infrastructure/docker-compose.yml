@@ -1,0 +1,73 @@
+# Infraestrutura de identidade do 1Z Systems — Keycloak e o banco do realm.
+#
+# Fica separada do `1zfinance.backend/docker-compose.yml` de propósito: o Postgres da aplicação
+# guarda dado de negócio e o do Keycloak guarda credencial. São ciclos de vida diferentes —
+# derrubar e recriar o banco de desenvolvimento da aplicação não pode apagar os usuários.
+
+name: onez-infra
+
+services:
+  keycloak-db:
+    image: postgres:17-alpine
+    container_name: onez-keycloak-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: keycloak
+      POSTGRES_USER: keycloak
+      POSTGRES_PASSWORD: ${KEYCLOAK_DB_SENHA:-keycloak}
+    volumes:
+      - keycloak-dados:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U keycloak -d keycloak"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.4
+    container_name: onez-keycloak
+    restart: unless-stopped
+    # `start-dev` sobe em HTTP, sem exigir certificado, e liga o import de realm do
+    # diretório abaixo. Para produção ver o README desta pasta — muda para `start`.
+    command:
+      - start-dev
+      - --import-realm
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN:-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_SENHA:-admin}
+
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://keycloak-db:5432/keycloak
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: ${KEYCLOAK_DB_SENHA:-keycloak}
+
+      # O `iss` do token é montado a partir daqui. Precisa ser exatamente a URL que o
+      # navegador usa, ou a API rejeita o token por emissor divergente.
+      KC_HOSTNAME: ${KEYCLOAK_URL:-http://localhost:8080}
+      KC_HOSTNAME_STRICT: "false"
+      KC_HTTP_ENABLED: "true"
+
+      KC_HEALTH_ENABLED: "true"
+    ports:
+      - "${KEYCLOAK_PORTA:-8080}:8080"
+    volumes:
+      # Importado na primeira subida (quando o realm ainda não existe no banco).
+      - ./keycloak/realms:/opt/keycloak/data/import:ro
+      # Tema próprio do 1Z Systems. Montado como volume para que editar um .ftl e recarregar
+      # a página baste — sem rebuild de imagem. Ver README §Trabalhando no tema.
+      - ./keycloak/themes/1z-systems:/opt/keycloak/themes/1z-systems:ro
+    depends_on:
+      keycloak-db:
+        condition: service_healthy
+    healthcheck:
+      # A imagem não tem curl nem wget; o health check usa o cliente HTTP embutido do Java.
+      test:
+        - CMD-SHELL
+        - "exec 3<>/dev/tcp/127.0.0.1/9000 && echo -e 'GET /health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && cat <&3 | grep -q '\"status\": \"UP\"'"
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+
+volumes:
+  keycloak-dados:

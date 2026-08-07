@@ -11,9 +11,12 @@ Especificação completa no vault Obsidian: `C:\Users\Usuario\Documents\Obsidian
 ├── 1zfinance.frontend/   ← React · TypeScript · Vite · Tailwind CSS
 ├── 1zfinance.backend/    ← C# · ASP.NET Core · EF Core · PostgreSQL
 │   └── src/{BuildingBlocks,Modules,Host}
-├── infrastructure/       ← Docker (ainda não criado)
-└── docker-compose.yml    (o do backend sobe só o Postgres de dev)
+└── infrastructure/       ← Keycloak (identidade): realm, tema e banco do realm
 ```
+
+O backend tem o seu próprio `docker-compose.yml`, que sobe só o Postgres da aplicação. A
+infraestrutura de identidade fica separada em `infrastructure/`: um guarda dado de negócio, o
+outro guarda credencial, e derrubar o banco de desenvolvimento não pode apagar os usuários.
 
 Backend: **monólito modular** (fronteira entre `Core` e `Finance`) com **Onion Architecture**
 dentro de cada módulo — `Domain` → `Application` → `Infra.Data` → `Infra.CrossCutting.Ioc`, e
@@ -26,6 +29,7 @@ uma camada `Api` única no host. Detalhes em [1zfinance.backend/README.md](1zfin
 | Frontend | React 19 · TypeScript · Vite · Tailwind CSS · TanStack Query · React Hook Form · Zod |
 | Backend | C# · ASP.NET Core (LTS) · EF Core |
 | Banco | PostgreSQL — schemas por módulo (`core.*`, `finance.*`) |
+| Identidade | Keycloak — realm próprio, OIDC, tema do 1Z Systems |
 | Infra | Docker · Docker Compose · GitHub Actions |
 
 ## Convenções
@@ -39,25 +43,43 @@ uma camada `Api` única no host. Detalhes em [1zfinance.backend/README.md](1zfin
 
 ## Como rodar
 
-São três processos, nesta ordem. O banco precisa estar de pé antes da API, que aplica as
-migrations pendentes na subida.
+São quatro processos, nesta ordem. O banco precisa estar de pé antes da API, que aplica as
+migrations pendentes na subida; o Keycloak precisa estar de pé antes de qualquer login.
 
 ```bash
-# 1. Banco
-cd 1zfinance.backend
+# 1. Identidade — http://localhost:8080 (leva ~30 s na primeira vez: importa o realm)
+cd infrastructure
+docker compose up -d
+
+# 2. Banco da aplicação
+cd ../1zfinance.backend
 docker compose up -d postgres
 
-# 2. API — http://localhost:5000
+# 3. API — http://localhost:5000
 dotnet run --project src/Host/OneZ.Api
 
-# 3. Frontend — http://localhost:5173
+# 4. Frontend — http://localhost:5173
 cd ../1zfinance.frontend
 npm install
 npm run dev
 ```
 
-Abra <http://localhost:5173> e crie uma conta: o cadastro já devolve sessão autenticada e semeia
-as categorias padrão do 1Z Finance.
+Abra <http://localhost:5173>. Você é levado à tela de entrada do Keycloak (com o tema do 1Z
+Systems) — clique em **Criar conta**. No primeiro acesso a aplicação provisiona a conta sozinha,
+ativa os módulos disponíveis e semeia as categorias padrão do 1Z Finance.
+
+## Autenticação
+
+Quem autentica é o **Keycloak**, em container próprio. O frontend faz Authorization Code + PKCE
+direto contra o realm — sem BFF, sem a API intermediando a troca de token — e a API apenas valida
+o JWT pelo JWKS do realm.
+
+O `sub` do token **é** o identificador do usuário na plataforma: não há tabela de vínculo, e
+`core.usuario` guarda apenas essa chave como âncora de FK. Permissões `<modulo>.<entidade>.<acao>`
+viraram *client roles* — um client por módulo.
+
+Detalhes, incluindo como habilitar verificação em duas etapas e o que muda em produção:
+[infrastructure/README.md](infrastructure/README.md).
 
 `GET http://localhost:5000/saude` responde conectividade e migrations pendentes por módulo, e
 `http://localhost:5000/scalar/v1` abre a referência interativa da API em desenvolvimento.

@@ -317,91 +317,6 @@ namespace OneZ.Core.Infra.Data.Persistencia.Migrations
                     b.ToTable("notificacao", "core");
                 });
 
-            modelBuilder.Entity("OneZ.Core.Domain.Entidades.Papel", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid")
-                        .HasColumnName("id");
-
-                    b.Property<string>("Descricao")
-                        .HasMaxLength(255)
-                        .HasColumnType("character varying(255)")
-                        .HasColumnName("descricao");
-
-                    b.Property<bool>("DoSistema")
-                        .HasColumnType("boolean")
-                        .HasColumnName("do_sistema");
-
-                    b.Property<string>("Nome")
-                        .IsRequired()
-                        .HasMaxLength(80)
-                        .HasColumnType("character varying(80)")
-                        .HasColumnName("nome");
-
-                    b.HasKey("Id")
-                        .HasName("pk_papel");
-
-                    b.HasIndex("Nome")
-                        .IsUnique()
-                        .HasDatabaseName("ux_papel_nome");
-
-                    b.ToTable("papel", "core");
-                });
-
-            modelBuilder.Entity("OneZ.Core.Domain.Entidades.PapelPermissao", b =>
-                {
-                    b.Property<Guid>("PapelId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("papel_id");
-
-                    b.Property<Guid>("PermissaoId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("permissao_id");
-
-                    b.HasKey("PapelId", "PermissaoId")
-                        .HasName("pk_papel_permissao");
-
-                    b.HasIndex("PermissaoId")
-                        .HasDatabaseName("ix_papel_permissao_permissao_id");
-
-                    b.ToTable("papel_permissao", "core");
-                });
-
-            modelBuilder.Entity("OneZ.Core.Domain.Entidades.Permissao", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid")
-                        .HasColumnName("id");
-
-                    b.Property<string>("Codigo")
-                        .IsRequired()
-                        .HasMaxLength(120)
-                        .HasColumnType("character varying(120)")
-                        .HasColumnName("codigo");
-
-                    b.Property<string>("Descricao")
-                        .HasMaxLength(255)
-                        .HasColumnType("character varying(255)")
-                        .HasColumnName("descricao");
-
-                    b.Property<string>("Modulo")
-                        .IsRequired()
-                        .HasMaxLength(40)
-                        .HasColumnType("character varying(40)")
-                        .HasColumnName("modulo");
-
-                    b.HasKey("Id")
-                        .HasName("pk_permissao");
-
-                    b.HasIndex("Codigo")
-                        .IsUnique()
-                        .HasDatabaseName("ux_permissao_codigo");
-
-                    b.ToTable("permissao", "core");
-                });
-
             modelBuilder.Entity("OneZ.Core.Domain.Entidades.PreferenciaUsuario", b =>
                 {
                     b.Property<Guid>("Id")
@@ -433,128 +348,23 @@ namespace OneZ.Core.Infra.Data.Persistencia.Migrations
                     b.ToTable("preferencia_usuario", "core");
                 });
 
-            modelBuilder.Entity("OneZ.Core.Domain.Entidades.Sessao", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid")
-                        .HasColumnName("id");
-
-                    b.Property<DateTimeOffset>("DataCriacao")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("data_criacao")
-                        .HasDefaultValueSql("now()");
-
-                    b.Property<DateTimeOffset>("DataExpiracao")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("data_expiracao");
-
-                    b.Property<DateTimeOffset?>("DataRevogacao")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("data_revogacao");
-
-                    b.Property<string>("Dispositivo")
-                        .HasMaxLength(255)
-                        .HasColumnType("character varying(255)")
-                        .HasColumnName("dispositivo");
-
-                    b.Property<string>("EnderecoIp")
-                        .HasMaxLength(60)
-                        .HasColumnType("character varying(60)")
-                        .HasColumnName("endereco_ip");
-
-                    b.Property<string>("RefreshTokenHash")
-                        .IsRequired()
-                        .HasMaxLength(255)
-                        .HasColumnType("character varying(255)")
-                        .HasColumnName("refresh_token_hash");
-
-                    b.Property<Guid?>("SubstituidaPorSessaoId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("substituida_por_sessao_id");
-
-                    b.Property<Guid>("UsuarioId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("usuario_id");
-
-                    b.HasKey("Id")
-                        .HasName("pk_sessao");
-
-                    b.HasIndex("RefreshTokenHash")
-                        .IsUnique()
-                        .HasDatabaseName("ux_sessao_refresh_token");
-
-                    b.HasIndex("UsuarioId", "DataExpiracao")
-                        .HasDatabaseName("ix_sessao_usuario_expiracao");
-
-                    b.ToTable("sessao", "core");
-                });
-
             modelBuilder.Entity("OneZ.Core.Domain.Entidades.Usuario", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
-                        .HasColumnName("id");
-
-                    b.Property<DateTimeOffset?>("DataConfirmacaoEmail")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("data_confirmacao_email");
+                        .HasColumnName("id")
+                        .HasComment("Claim `sub` do Keycloak. É o identificador do usuário na plataforma inteira.");
 
                     b.Property<DateTimeOffset>("DataCriacao")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("data_criacao")
                         .HasDefaultValueSql("now()");
-
-                    b.Property<string>("Email")
-                        .IsRequired()
-                        .HasMaxLength(255)
-                        .HasColumnType("character varying(255)")
-                        .HasColumnName("email");
-
-                    b.Property<string>("FusoHorario")
-                        .IsRequired()
-                        .HasMaxLength(60)
-                        .HasColumnType("character varying(60)")
-                        .HasColumnName("fuso_horario");
-
-                    b.Property<string>("Idioma")
-                        .IsRequired()
-                        .HasMaxLength(10)
-                        .HasColumnType("character varying(10)")
-                        .HasColumnName("idioma");
-
-                    b.Property<string>("Nome")
-                        .IsRequired()
-                        .HasMaxLength(160)
-                        .HasColumnType("character varying(160)")
-                        .HasColumnName("nome");
-
-                    b.Property<string>("SenhaHash")
-                        .IsRequired()
-                        .HasMaxLength(255)
-                        .HasColumnType("character varying(255)")
-                        .HasColumnName("senha_hash");
-
-                    b.Property<string>("Status")
-                        .IsRequired()
-                        .HasMaxLength(30)
-                        .HasColumnType("character varying(30)")
-                        .HasColumnName("status");
 
                     b.HasKey("Id")
                         .HasName("pk_usuario");
 
-                    b.HasIndex("Email")
-                        .IsUnique()
-                        .HasDatabaseName("ux_usuario_email");
-
-                    b.ToTable("usuario", "core", t =>
-                        {
-                            t.HasCheckConstraint("ck_usuario_status", "\"status\" IN ('PendenteConfirmacao', 'Ativo', 'Inativo', 'Bloqueado')");
-                        });
+                    b.ToTable("usuario", "core");
                 });
 
             modelBuilder.Entity("OneZ.Core.Domain.Entidades.UsuarioModulo", b =>
@@ -603,44 +413,6 @@ namespace OneZ.Core.Infra.Data.Persistencia.Migrations
                     b.ToTable("usuario_modulo", "core");
                 });
 
-            modelBuilder.Entity("OneZ.Core.Domain.Entidades.UsuarioPapel", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid")
-                        .HasColumnName("id");
-
-                    b.Property<Guid?>("ConcedidoPorUsuarioId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("concedido_por_usuario_id");
-
-                    b.Property<DateTimeOffset>("DataConcessao")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("data_concessao")
-                        .HasDefaultValueSql("now()");
-
-                    b.Property<Guid>("PapelId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("papel_id");
-
-                    b.Property<Guid>("UsuarioId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("usuario_id");
-
-                    b.HasKey("Id")
-                        .HasName("pk_usuario_papel");
-
-                    b.HasIndex("PapelId")
-                        .HasDatabaseName("ix_usuario_papel_papel_id");
-
-                    b.HasIndex("UsuarioId", "PapelId")
-                        .IsUnique()
-                        .HasDatabaseName("ux_usuario_papel");
-
-                    b.ToTable("usuario_papel", "core");
-                });
-
             modelBuilder.Entity("OneZ.Core.Domain.Entidades.Arquivo", b =>
                 {
                     b.HasOne("OneZ.Core.Domain.Entidades.Usuario", "Usuario")
@@ -676,27 +448,6 @@ namespace OneZ.Core.Infra.Data.Persistencia.Migrations
                     b.Navigation("Usuario");
                 });
 
-            modelBuilder.Entity("OneZ.Core.Domain.Entidades.PapelPermissao", b =>
-                {
-                    b.HasOne("OneZ.Core.Domain.Entidades.Papel", "Papel")
-                        .WithMany("Permissoes")
-                        .HasForeignKey("PapelId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired()
-                        .HasConstraintName("fk_papel_permissao_papel_papel_id");
-
-                    b.HasOne("OneZ.Core.Domain.Entidades.Permissao", "Permissao")
-                        .WithMany()
-                        .HasForeignKey("PermissaoId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired()
-                        .HasConstraintName("fk_papel_permissao_permissao_permissao_id");
-
-                    b.Navigation("Papel");
-
-                    b.Navigation("Permissao");
-                });
-
             modelBuilder.Entity("OneZ.Core.Domain.Entidades.PreferenciaUsuario", b =>
                 {
                     b.HasOne("OneZ.Core.Domain.Entidades.Usuario", "Usuario")
@@ -705,18 +456,6 @@ namespace OneZ.Core.Infra.Data.Persistencia.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_preferencia_usuario_usuario_usuario_id");
-
-                    b.Navigation("Usuario");
-                });
-
-            modelBuilder.Entity("OneZ.Core.Domain.Entidades.Sessao", b =>
-                {
-                    b.HasOne("OneZ.Core.Domain.Entidades.Usuario", "Usuario")
-                        .WithMany()
-                        .HasForeignKey("UsuarioId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired()
-                        .HasConstraintName("fk_sessao_usuario_usuario_id");
 
                     b.Navigation("Usuario");
                 });
@@ -740,32 +479,6 @@ namespace OneZ.Core.Infra.Data.Persistencia.Migrations
                     b.Navigation("Modulo");
 
                     b.Navigation("Usuario");
-                });
-
-            modelBuilder.Entity("OneZ.Core.Domain.Entidades.UsuarioPapel", b =>
-                {
-                    b.HasOne("OneZ.Core.Domain.Entidades.Papel", "Papel")
-                        .WithMany()
-                        .HasForeignKey("PapelId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired()
-                        .HasConstraintName("fk_usuario_papel_papel_papel_id");
-
-                    b.HasOne("OneZ.Core.Domain.Entidades.Usuario", "Usuario")
-                        .WithMany()
-                        .HasForeignKey("UsuarioId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired()
-                        .HasConstraintName("fk_usuario_papel_usuario_usuario_id");
-
-                    b.Navigation("Papel");
-
-                    b.Navigation("Usuario");
-                });
-
-            modelBuilder.Entity("OneZ.Core.Domain.Entidades.Papel", b =>
-                {
-                    b.Navigation("Permissoes");
                 });
 
             modelBuilder.Entity("OneZ.Core.Domain.Entidades.Usuario", b =>

@@ -9,7 +9,6 @@ import {
   permissoesSimuladas,
   recorrenciasSimuladas,
   transacoesSimuladas,
-  usuarioSimulado,
 } from './base-simulada'
 import type {
   Categoria,
@@ -31,7 +30,6 @@ import type {
  */
 
 const estado = {
-  autenticado: false,
   modulos: [...modulosSimulados],
   contas: [...contasSimuladas],
   categorias: [...categoriasSimuladas],
@@ -57,44 +55,10 @@ interface Rota {
 
 const rotas: Rota[] = [
   // ── Núcleo ───────────────────────────────────────────────────────────────
-  {
-    metodo: 'POST',
-    padrao: '/core/sessao',
-    manipulador: () => {
-      estado.autenticado = true
-      return sessao()
-    },
-  },
-  {
-    metodo: 'POST',
-    padrao: '/core/sessao/renovar',
-    manipulador: () => {
-      // Sem cookie de refresh de verdade, a sessão simulada não sobrevive a um
-      // recarregamento — o app cai na tela de login, que é o comportamento certo.
-      if (!estado.autenticado) {
-        throw problema(401, 'unauthorized', 'Sessão não encontrada.')
-      }
-      return sessao()
-    },
-  },
-  {
-    metodo: 'DELETE',
-    padrao: '/core/sessao',
-    manipulador: () => {
-      estado.autenticado = false
-      return undefined
-    },
-  },
-  {
-    metodo: 'POST',
-    padrao: '/core/usuarios',
-    manipulador: () => {
-      estado.autenticado = true
-      return sessao()
-    },
-  },
-  { metodo: 'GET', padrao: '/core/usuarios/eu', manipulador: () => usuarioSimulado },
-  { metodo: 'POST', padrao: '/core/senha/recuperacao', manipulador: () => undefined },
+  // As rotas de sessão, cadastro e recuperação de senha saíram: esses endpoints não existem mais
+  // na API, e simulá-los seria simular um contrato morto. Autenticação, mesmo com
+  // `VITE_USAR_MOCK=true`, continua sendo feita pelo Keycloak de verdade — o mock troca só a
+  // origem dos **dados**, não o provedor de identidade.
   { metodo: 'GET', padrao: '/core/permissoes', manipulador: () => permissoesSimuladas },
   { metodo: 'GET', padrao: '/core/modulos', manipulador: () => estado.modulos },
   {
@@ -390,10 +354,6 @@ let contador = 100
 function novoId(prefixo: string): string {
   contador += 1
   return `${prefixo}${contador}`
-}
-
-function sessao() {
-  return { accessToken: 'token-simulado', expiraEm: 900, usuario: usuarioSimulado }
 }
 
 function acharTransacao(id: string): Transacao {

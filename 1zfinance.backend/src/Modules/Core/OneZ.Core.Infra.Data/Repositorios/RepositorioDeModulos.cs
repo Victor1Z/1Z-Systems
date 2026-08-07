@@ -45,21 +45,12 @@ public sealed class RepositorioDeModulos(CoreDbContext contexto) : IRepositorioD
         return new ModuloDoUsuario(modulo, vinculo);
     }
 
-    public async Task<IReadOnlyList<string>> ListarPermissoesDeAsync(
-        IReadOnlyCollection<string> codigosDeModulo,
-        CancellationToken cancelamento = default) =>
-        await contexto.Permissoes
-            .Where(permissao => codigosDeModulo.Contains(permissao.Modulo))
-            .OrderBy(permissao => permissao.Codigo)
-            .Select(permissao => permissao.Codigo)
-            .ToListAsync(cancelamento);
-
     public void AdicionarVinculo(UsuarioModulo vinculo) => contexto.UsuariosModulos.Add(vinculo);
 
     /// <summary>
-    /// O <c>Where</c> por usuário é explícito, e não herdado do filtro global: o cadastro roda
-    /// <b>antes</b> de existir usuário autenticado, com o filtro inerte. Quem isola aqui é esta
-    /// linha; o filtro global é a segunda camada, não a primeira.
+    /// O <c>Where</c> por usuário é explícito, e não herdado do filtro global: o provisionamento
+    /// do primeiro acesso roda no meio do pipeline, antes de o filtro ter serventia. Quem isola
+    /// aqui é esta linha; o filtro global é a segunda camada, não a primeira.
     /// </summary>
     private IQueryable<UsuarioModulo> VinculosDoUsuario(Guid usuarioId) =>
         contexto.UsuariosModulos

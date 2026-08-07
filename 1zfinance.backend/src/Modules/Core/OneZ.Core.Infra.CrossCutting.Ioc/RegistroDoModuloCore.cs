@@ -38,20 +38,15 @@ public static class RegistroDoModuloCore
         // Interfaces do Domain × implementações do Infra.Data. Este é o único projeto do
         // módulo que enxerga as duas pontas.
         servicos.AddScoped<IRepositorioDeUsuarios, RepositorioDeUsuarios>();
-        servicos.AddScoped<IRepositorioDeSessoes, RepositorioDeSessoes>();
         servicos.AddScoped<IRepositorioDeModulos, RepositorioDeModulos>();
         servicos.AddScoped<IUnidadeDeTrabalhoCore, UnidadeDeTrabalhoCore>();
 
         servicos.AddScoped<SemeadorDoNucleo>();
 
-        // Casos de uso de OneZ.Core.Application.
-        servicos.AddScoped<AbridorDeSessao>();
-        servicos.AddScoped<CadastrarUsuario>();
-        servicos.AddScoped<AutenticarUsuario>();
-        servicos.AddScoped<RenovarSessao>();
-        servicos.AddScoped<EncerrarSessao>();
-        servicos.AddScoped<ObterUsuarioAutenticado>();
-        servicos.AddScoped<SolicitarRecuperacaoDeSenha>();
+        // Casos de uso de OneZ.Core.Application. Login, cadastro, renovação, logout e recuperação
+        // de senha não estão mais aqui: são responsabilidade do Keycloak desde a troca do
+        // provedor de identidade. O que sobrou do ciclo de vida do usuário é o provisionamento.
+        servicos.AddScoped<ProvisionarUsuario>();
         servicos.AddScoped<ListarModulosDoUsuario>();
         servicos.AddScoped<AlternarModuloDoUsuario>();
         servicos.AddScoped<ListarPermissoesDoUsuario>();
