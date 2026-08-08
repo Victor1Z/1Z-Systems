@@ -383,9 +383,9 @@ Três peças em `OneZ.Api/Autenticacao` sustentam o resto:
   UUID, então ele **é** o identificador do usuário na plataforma — sem tabela de vínculo, e nenhuma
   FK precisou mudar de tipo. (`MapInboundClaims = false` mantém o nome `sub` como o OIDC especifica,
   em vez da tradução do .NET para `ClaimTypes.NameIdentifier`.)
-- **`ClientRolesDoToken`** achata `resource_access` — um objeto JSON aninhado, inútil como claim
-  única — em claims `permissao` de valor `<client>.<role>`, que reconstroem exatamente o código
-  `<modulo>.<entidade>.<acao>` que vivia em `core.permissao`.
+- **`PerfisDoToken`** achata `realm_access` — um objeto JSON aninhado, inútil como claim única — em
+  claims `perfil` de valor único (`acesso-basico`). O token traz o **perfil** de quem usa, não a
+  funcionalidade; quem traduz um no outro é o catálogo dos módulos.
 - **`ProvisionamentoDeUsuario`** é middleware entre `UseAuthentication` e `UseAuthorization`. Cria a
   linha de `core.usuario` no primeiro acesso (*just-in-time*), ativa os módulos disponíveis e manda
   cada módulo preparar os dados iniciais. É middleware porque não existe mais login: a primeira
@@ -410,10 +410,14 @@ manifestos que os próprios módulos publicam (`IModuloDaPlataforma`) — o núc
 `FeriadosNacionais` (fixos mais os derivados da Páscoa), o que fecha na prática a lacuna da origem
 dos dados de **D-007**.
 
-`core.permissao` não é mais semeada: permissão virou client role no realm. `IModuloDaPlataforma.
-Permissoes` continua existindo como **catálogo** do módulo — é o que `ListarPermissoesDoUsuario`
-cruza com as roles do token —, mas quem concede é o Keycloak, e o espelho dessa lista vive em
-`infrastructure/keycloak/realms/1z-systems-realm.json`. As duas precisam andar juntas.
+`core.permissao` não é mais semeada: quem concede acesso é o Keycloak.
+`IModuloDaPlataforma.Permissoes` continua existindo como **catálogo** do módulo, agora declarando
+cada funcionalidade junto do **perfil** que a abre (`PermissaoDoModulo`). O realm concede o perfil
+(`acesso-basico`); este catálogo diz o que ele significa.
+
+O ganho é que as duas listas deixaram de precisar andar juntas: funcionalidade nova entra só aqui e
+já vale para quem tem o perfil. O realm só muda quando nasce um perfil novo — ver
+[`infrastructure/README.md`](../infrastructure/README.md#perfis-de-acesso).
 
 As categorias padrão de cada usuário são criadas no primeiro acesso, pelo manifesto do Finance.
 Conta **não** é criada: categoria errada se renomeia, mas conta com saldo inicial errado

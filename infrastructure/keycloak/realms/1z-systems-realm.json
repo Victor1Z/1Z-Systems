@@ -126,30 +126,20 @@
         "attributes": {}
       },
       {
+        "name": "acesso-basico",
+        "description": "Perfil de todo usuário do sistema: tudo o que o dono da própria conta faz. Quais funcionalidades isso abre é o manifesto de cada módulo que diz, não o realm — por isso funcionalidade nova não mexe aqui. Ver infrastructure/README.md.",
+        "composite": false,
+        "clientRole": false,
+        "attributes": {}
+      },
+      {
         "name": "default-roles-1z-systems",
-        "description": "Papel concedido a todo usuário novo do realm. Compõe todas as permissões dos módulos, o que reproduz a regra da v1: em uso individual o dono da conta tem tudo no módulo que ativou. Quando existir tela de papéis, é aqui que a composição deixa de ser total.",
+        "description": "Papel concedido a todo usuário novo do realm. Concede acesso-basico, reproduzindo a regra da v1: o dono da conta faz tudo nos módulos que ativou. Quando existirem outros perfis, é aqui que se decide o padrão de quem se cadastra.",
         "composite": true,
         "composites": {
-          "realm": ["offline_access", "uma_authorization"],
+          "realm": ["offline_access", "uma_authorization", "acesso-basico"],
           "client": {
-            "account": ["manage-account", "view-profile"],
-            "finance": [
-              "transacao.visualizar",
-              "transacao.criar",
-              "transacao.editar",
-              "transacao.excluir",
-              "conta.visualizar",
-              "conta.criar",
-              "conta.editar",
-              "categoria.visualizar",
-              "categoria.criar",
-              "recorrencia.visualizar",
-              "recorrencia.criar",
-              "recorrencia.editar",
-              "relatorio.visualizar",
-              "importacao.visualizar",
-              "importacao.criar"
-            ]
+            "account": ["manage-account", "view-profile"]
           }
         },
         "clientRole": false,
@@ -158,23 +148,7 @@
     ],
     "client": {
       "core": [],
-      "finance": [
-        { "name": "transacao.visualizar", "description": "Ver lançamentos", "clientRole": true },
-        { "name": "transacao.criar", "description": "Criar lançamentos", "clientRole": true },
-        { "name": "transacao.editar", "description": "Editar lançamentos", "clientRole": true },
-        { "name": "transacao.excluir", "description": "Excluir lançamentos", "clientRole": true },
-        { "name": "conta.visualizar", "description": "Ver contas", "clientRole": true },
-        { "name": "conta.criar", "description": "Criar contas", "clientRole": true },
-        { "name": "conta.editar", "description": "Editar contas", "clientRole": true },
-        { "name": "categoria.visualizar", "description": "Ver categorias", "clientRole": true },
-        { "name": "categoria.criar", "description": "Criar categorias", "clientRole": true },
-        { "name": "recorrencia.visualizar", "description": "Ver recorrências", "clientRole": true },
-        { "name": "recorrencia.criar", "description": "Criar recorrências", "clientRole": true },
-        { "name": "recorrencia.editar", "description": "Editar recorrências", "clientRole": true },
-        { "name": "relatorio.visualizar", "description": "Ver relatórios", "clientRole": true },
-        { "name": "importacao.visualizar", "description": "Ver importações de extrato", "clientRole": true },
-        { "name": "importacao.criar", "description": "Importar extrato bancário", "clientRole": true }
-      ]
+      "finance": []
     }
   },
 

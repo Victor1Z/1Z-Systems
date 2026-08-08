@@ -31,7 +31,7 @@ if (string.IsNullOrWhiteSpace(conexao))
 
 construtor.Services.AddHttpContextAccessor();
 construtor.Services.AddScoped<IUsuarioAtual, UsuarioAtualDaRequisicao>();
-construtor.Services.AddScoped<IPermissoesDoUsuario, PermissoesDaRequisicao>();
+construtor.Services.AddScoped<IPerfisDoUsuario, PerfisDaRequisicao>();
 construtor.Services.AddSingleton<IRelogio, RelogioDoSistema>();
 
 // Guarda os `sub` já provisionados — ver ProvisionamentoDeUsuario.
@@ -88,11 +88,11 @@ construtor.Services
             ClockSkew = TimeSpan.Zero,
         };
 
-        // As client roles do Keycloak chegam aninhadas em `resource_access`; sem achatá-las, a
-        // aplicação não consegue ler permissão como lista de códigos. Ver ClientRolesDoToken.
+        // As realm roles do Keycloak chegam aninhadas em `realm_access`; sem achatá-las, a
+        // aplicação não consegue ler o perfil do usuário como lista. Ver PerfisDoToken.
         opcoes.Events = new JwtBearerEvents
         {
-            OnTokenValidated = ClientRolesDoToken.AchatarAsync,
+            OnTokenValidated = PerfisDoToken.AchatarAsync,
         };
     });
 

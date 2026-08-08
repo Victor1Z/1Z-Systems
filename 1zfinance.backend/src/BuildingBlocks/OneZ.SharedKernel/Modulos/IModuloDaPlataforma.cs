@@ -25,8 +25,14 @@ public interface IModuloDaPlataforma
 
     string Versao { get; }
 
-    /// <summary>Permissões no padrão <c>&lt;modulo&gt;.&lt;entidade&gt;.&lt;acao&gt;</c>.</summary>
-    IReadOnlyCollection<string> Permissoes { get; }
+    /// <summary>
+    /// Funcionalidades do módulo e o perfil de acesso que abre cada uma.
+    /// </summary>
+    /// <remarks>
+    /// O realm concede <b>perfil</b>; é esta lista que traduz perfil em funcionalidade. Por isso
+    /// funcionalidade nova entra aqui e o Keycloak não muda — ver <see cref="PermissaoDoModulo"/>.
+    /// </remarks>
+    IReadOnlyCollection<PermissaoDoModulo> Permissoes { get; }
 
     /// <summary>
     /// Cria os dados iniciais do módulo para um usuário recém-cadastrado (no Finance:
