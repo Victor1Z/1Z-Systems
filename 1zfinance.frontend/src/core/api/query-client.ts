@@ -49,4 +49,21 @@ export const chaves = {
     // derrubar o cache do catálogo de regras, que muda por outro motivo.
     regrasImportacao: () => ['finance', 'regras-importacao'] as const,
   },
+  carteira: {
+    raiz: ['carteira'] as const,
+    carteiras: () => ['carteira', 'carteiras'] as const,
+    ativos: (carteiraId?: string) => ['carteira', 'ativos', carteiraId ?? 'selecionada'] as const,
+    posicao: (ativoId: string) => ['carteira', 'ativos', ativoId, 'posicao'] as const,
+    movimentacoes: (filtros?: unknown) => ['carteira', 'movimentacoes', filtros ?? {}] as const,
+    resumo: (carteiraId?: string) =>
+      ['carteira', 'dashboard', 'resumo', carteiraId ?? 'selecionada'] as const,
+    evolucao: (carteiraId: string | undefined, periodo: unknown) =>
+      ['carteira', 'dashboard', 'evolucao', carteiraId ?? 'selecionada', periodo] as const,
+    alocacao: (carteiraId?: string) =>
+      ['carteira', 'dashboard', 'alocacao', carteiraId ?? 'selecionada'] as const,
+    // Fora do prefixo do dashboard: cotação é dado externo e global, com validade
+    // própria. Invalidar o consolidado após um lançamento não deve descartá-la.
+    cotacao: (codigo: string, tipoAtivo: string) =>
+      ['carteira', 'cotacao', codigo, tipoAtivo] as const,
+  },
 }

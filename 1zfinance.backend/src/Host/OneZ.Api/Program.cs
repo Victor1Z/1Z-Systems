@@ -5,6 +5,7 @@ using Microsoft.IdentityModel.Tokens;
 using OneZ.Api.Autenticacao;
 using OneZ.Api.Erros;
 using OneZ.Api.Serializacao;
+using OneZ.Carteira.Infra.CrossCutting.Ioc;
 using OneZ.Core.Application.Abstracoes;
 using OneZ.Core.Infra.CrossCutting.Ioc;
 using OneZ.Finance.Infra.CrossCutting.Ioc;
@@ -41,6 +42,10 @@ construtor.Services.AddMemoryCache();
 // as entidades, os DbContext nem os casos de uso de nenhum deles.
 construtor.Services.AdicionarModuloCore(conexao);
 construtor.Services.AdicionarModuloFinance(conexao);
+
+// O Carteira recebe a configuração além da conexão: é o único módulo com integração externa
+// (fonte de preço de ativo), e URL, token e timeout dela vêm da seção "Cotacoes".
+construtor.Services.AdicionarModuloCarteira(conexao, construtor.Configuration);
 
 // ── Autenticação ────────────────────────────────────────────────────────────────
 // Quem autentica é o Keycloak (infrastructure/). A API só **valida** o token: busca a chave
@@ -163,6 +168,7 @@ var aplicarMigrations = aplicacao.Environment.IsDevelopment();
 
 await PreparacaoDoModuloCore.PrepararAsync(aplicacao.Services, aplicarMigrations);
 await PreparacaoDoModuloFinance.PrepararAsync(aplicacao.Services, aplicarMigrations);
+await PreparacaoDoModuloCarteira.PrepararAsync(aplicacao.Services, aplicarMigrations);
 
 if (aplicacao.Environment.IsDevelopment())
 {

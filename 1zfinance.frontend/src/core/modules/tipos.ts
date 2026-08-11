@@ -35,6 +35,10 @@ export interface DefinicaoModulo {
 
 export type CodigoModulo =
   | 'finance'
+  // `carteira` e não `assets`: o schema do backend é `carteira.*` e o código do
+  // módulo precisa ser a mesma string dos dois lados — é por ele que o menu
+  // dinâmico casa com `CoreModulo.Codigo`.
+  | 'carteira'
   | 'tasks'
   | 'calendar'
   | 'goals'

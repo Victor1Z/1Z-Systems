@@ -1,6 +1,7 @@
 # 1Z Systems
 
-Plataforma modular de gerenciamento pessoal. Primeiro módulo: **1Z Finance**.
+Plataforma modular de gerenciamento pessoal. Módulos: **1Z Finance** (gestão financeira) e
+**1Z Carteira** (carteira de investimentos).
 
 Especificação completa no vault Obsidian: `C:\Users\Usuario\Documents\Obsidian\1Z Systems`.
 
@@ -18,9 +19,11 @@ O backend tem o seu próprio `docker-compose.yml`, que sobe só o Postgres da ap
 infraestrutura de identidade fica separada em `infrastructure/`: um guarda dado de negócio, o
 outro guarda credencial, e derrubar o banco de desenvolvimento não pode apagar os usuários.
 
-Backend: **monólito modular** (fronteira entre `Core` e `Finance`) com **Onion Architecture**
-dentro de cada módulo — `Domain` → `Application` → `Infra.Data` → `Infra.CrossCutting.Ioc`, e
-uma camada `Api` única no host. Detalhes em [1zfinance.backend/README.md](1zfinance.backend/README.md).
+Backend: **monólito modular** (fronteira entre `Core`, `Finance` e `Carteira`) com **Onion
+Architecture** dentro de cada módulo — `Domain` → `Application` → `Infra.Data` →
+`Infra.CrossCutting.Ioc`, e uma camada `Api` única no host. O Carteira tem um projeto a mais,
+`Infra.Cotacoes`, por ser o único módulo com integração externa. Detalhes em
+[1zfinance.backend/README.md](1zfinance.backend/README.md).
 
 ## Stack (D-002, D-005, D-006)
 
@@ -28,7 +31,7 @@ uma camada `Api` única no host. Detalhes em [1zfinance.backend/README.md](1zfin
 |---|---|
 | Frontend | React 19 · TypeScript · Vite · Tailwind CSS · TanStack Query · React Hook Form · Zod |
 | Backend | C# · ASP.NET Core (LTS) · EF Core |
-| Banco | PostgreSQL — schemas por módulo (`core.*`, `finance.*`) |
+| Banco | PostgreSQL — schemas por módulo (`core.*`, `finance.*`, `carteira.*`) |
 | Identidade | Keycloak — realm próprio, OIDC, tema do 1Z Systems |
 | Infra | Docker · Docker Compose · GitHub Actions |
 
@@ -66,7 +69,40 @@ npm run dev
 
 Abra <http://localhost:5173>. Você é levado à tela de entrada do Keycloak (com o tema do 1Z
 Systems) — clique em **Criar conta**. No primeiro acesso a aplicação provisiona a conta sozinha,
-ativa os módulos disponíveis e semeia as categorias padrão do 1Z Finance.
+ativa os módulos disponíveis, semeia as categorias padrão do 1Z Finance e cria uma carteira vazia
+no 1Z Carteira.
+
+### Cotações (1Z Carteira, opcional)
+
+O preço atual dos ativos vem do [brapi.dev](https://brapi.dev), que **atende requisição anônima**
+com limites menores — o token melhora o limite, não liga a funcionalidade. Se a fonte recusar ou
+estiver fora do ar, a carteira continua calculando custo, quantidade, preço médio e proventos, que
+são dados próprios; só o preço atual e o que depende dele (patrimônio, rentabilidade, % da
+carteira) vêm vazios, e a tela avisa quantos ativos estão nessa condição.
+
+O token **nunca vai para `appsettings.json`**, que é versionado. Em desenvolvimento ele vive no
+cofre de user-secrets do .NET, fora do repositório:
+
+```bash
+cd 1zfinance.backend/src/Host/OneZ.Api
+dotnet user-secrets set "Cotacoes:Brapi:Token" "seu-token"
+```
+
+Em produção, onde user-secrets não é carregado, o mesmo valor entra por variável de ambiente:
+
+```bash
+export Cotacoes__Brapi__Token="seu-token"   # PowerShell: $env:Cotacoes__Brapi__Token = "seu-token"
+```
+
+Na subida a API registra no log se a fonte está autenticada — sem imprimir o valor —, então dá
+para conferir se o segredo carregou sem precisar chamar nenhum endpoint.
+
+`Cotacoes:Brapi:TamanhoDoLote` vale **1** por padrão: é o teto do plano gratuito, e pedir dois
+ativos numa requisição devolve `QUOTES_PER_REQUEST_EXCEEDED` — o que deixaria a carteira inteira
+sem preço. Com plano pago, subir esse número corta as chamadas na mesma proporção.
+
+Cobre ações, FIIs e ETFs. Criptomoedas, renda fixa e Tesouro Direto ainda não têm provedor —
+aceitam lançamento e cálculo de custo, mas ficam sem preço atual.
 
 ## Autenticação
 

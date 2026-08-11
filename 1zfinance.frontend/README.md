@@ -42,7 +42,8 @@ src/
 │   ├── permissions/
 │   └── theme/      claro, escuro ou o padrão do sistema
 ├── modules/
-│   └── finance/    1Z Finance — api, components, hooks, pages, routes, schemas, types, utils
+│   ├── finance/    1Z Finance — api, components, hooks, pages, routes, schemas, types, utils
+│   └── carteira/   1Z Carteira — mesma estrutura
 ├── shared/         componentes, hooks, formatação e validação genéricos
 └── assets/         estilos e recursos estáticos
 ```
@@ -58,8 +59,17 @@ Para adicionar o **1Z Tasks**, por exemplo:
 1. criar `src/modules/tasks/index.ts` exportando um `DefinicaoModulo`;
 2. acrescentar esse objeto à lista em `src/core/modules/registro.ts`.
 
-Menu, rotas e widgets do dashboard geral passam a existir sozinhos. Nenhum
-arquivo do núcleo muda — princípio arquitetural nº 7.
+Menu, rotas e widgets do dashboard geral passam a existir sozinhos.
+
+Foi assim que o **1Z Carteira** entrou, com **uma** ressalva ao "nenhum arquivo do núcleo muda"
+(princípio arquitetural nº 7): `CodigoModulo`, em `core/modules/tipos.ts`, é uma união fechada e
+precisou receber `'carteira'`. É de propósito que ela seja fechada — o código do módulo tem de ser
+a mesma string do `CoreModulo.Codigo` no backend, e é por ele que o menu dinâmico casa os dois
+lados. Uma linha num tipo é um preço menor que perder essa verificação.
+
+Módulos também **não importam uns dos outros**: por isso o Carteira tem o seu próprio
+`ValorDaCarteira` em vez de reusar o `ValorMonetario` do Finance — e o que cada um colore é
+diferente, receita × despesa lá, lucro × prejuízo aqui.
 
 Estar no registro não significa estar visível: `GuardaModulo` verifica
 `CoreUsuarioModulo.Ativo` antes de renderizar qualquer rota do módulo.

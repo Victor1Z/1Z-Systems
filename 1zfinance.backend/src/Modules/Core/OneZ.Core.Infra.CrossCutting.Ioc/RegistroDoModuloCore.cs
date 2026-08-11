@@ -8,6 +8,7 @@ using OneZ.Core.Infra.Data.Diagnostico;
 using OneZ.Core.Infra.Data.Persistencia;
 using OneZ.Core.Infra.Data.Repositorios;
 using OneZ.SharedKernel.Diagnostico;
+using OneZ.SharedKernel.Preferencias;
 using OneZ.SharedKernel.Tempo;
 
 namespace OneZ.Core.Infra.CrossCutting.Ioc;
@@ -34,6 +35,10 @@ public static class RegistroDoModuloCore
         // Contrato publicado do núcleo (D-007): o motor de recorrência do Finance consulta
         // core.feriado por aqui, sem referenciar o assembly nem a tabela do Core.
         servicos.AddScoped<ICalendarioDeFeriados, CalendarioDeFeriadosDoNucleo>();
+
+        // Segundo contrato publicado do núcleo: preferência por usuário. O 1Z Carteira guarda
+        // aqui a carteira selecionada (C-06), sem conhecer core.preferencia_usuario.
+        servicos.AddScoped<IPreferenciasDoUsuario, PreferenciasDoNucleo>();
 
         // Interfaces do Domain × implementações do Infra.Data. Este é o único projeto do
         // módulo que enxerga as duas pontas.

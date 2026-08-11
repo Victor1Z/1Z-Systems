@@ -1,4 +1,12 @@
-<Project Sdk="Microsoft.NET.Sdk.Web">
+﻿<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <!-- Cofre de segredos de desenvolvimento. O arquivo fica fora do repositório, no perfil do
+         usuário (%APPDATA%\Microsoft\UserSecrets\<id>\secrets.json), e é carregado
+         automaticamente por WebApplication.CreateBuilder **só em Development**. Em produção o
+         mesmo valor entra por variável de ambiente (Cotacoes__Brapi__Token). -->
+    <UserSecretsId>88c78536-a499-4f77-884b-6aa052fee6d0</UserSecretsId>
+  </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
@@ -19,6 +27,8 @@
     <ProjectReference Include="..\..\Modules\Core\OneZ.Core.Infra.CrossCutting.Ioc\OneZ.Core.Infra.CrossCutting.Ioc.csproj" />
     <ProjectReference Include="..\..\Modules\Finance\OneZ.Finance.Application\OneZ.Finance.Application.csproj" />
     <ProjectReference Include="..\..\Modules\Finance\OneZ.Finance.Infra.CrossCutting.Ioc\OneZ.Finance.Infra.CrossCutting.Ioc.csproj" />
+    <ProjectReference Include="..\..\Modules\Carteira\OneZ.Carteira.Application\OneZ.Carteira.Application.csproj" />
+    <ProjectReference Include="..\..\Modules\Carteira\OneZ.Carteira.Infra.CrossCutting.Ioc\OneZ.Carteira.Infra.CrossCutting.Ioc.csproj" />
   </ItemGroup>
 
 </Project>

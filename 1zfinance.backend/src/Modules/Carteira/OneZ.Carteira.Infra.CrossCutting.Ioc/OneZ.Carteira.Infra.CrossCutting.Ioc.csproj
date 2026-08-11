@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\OneZ.Carteira.Application\OneZ.Carteira.Application.csproj" />
+    <ProjectReference Include="..\OneZ.Carteira.Infra.Cotacoes\OneZ.Carteira.Infra.Cotacoes.csproj" />
+    <ProjectReference Include="..\OneZ.Carteira.Infra.Data\OneZ.Carteira.Infra.Data.csproj" />
+  </ItemGroup>
+
+  <!-- Composition root do módulo Carteira. Único projeto do módulo onde interface e
+       implementação se encontram — ver comentário em OneZ.Core.Infra.CrossCutting.Ioc. -->
+
+</Project>

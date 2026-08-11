@@ -9,6 +9,12 @@ transações com a máquina de estados do D-019, transferências, recorrências 
 o dashboard e a importação de extratos OFX. O frontend roda com `VITE_USAR_MOCK=false` contra
 esta API.
 
+**1Z Carteira** (schema `carteira.*`) entrou como segundo módulo de negócio: multi-carteira,
+ativos e movimentações de compra, venda e provento, preço médio pelo método do custo médio,
+alocação ideal por classe de ativo e cotação de ações/FIIs/ETFs pelo brapi. Cripto, renda fixa e
+Tesouro Direto ainda não têm provedor de preço; eventos societários (desdobramento, grupamento) e
+a curva de patrimônio marcada a mercado ficaram fora desta entrega.
+
 Fora do escopo por dependência ainda aberta: envio de e-mail (recuperação de senha registra e não
 envia), cartões e faturas (Etapa 3, D-016), antecipação de parcelas (L-03/L-04) e o job diário de
 status — cujas transições estão implementadas na entidade e são aplicadas na criação e na geração
@@ -19,7 +25,8 @@ de ocorrências, mas não por um agendador.
 **Onion Architecture aplicada dentro de cada módulo, com Api única no host.** São dois eixos
 sobrepostos, e vale não confundi-los:
 
-- **Monólito modular** (D-001) é o eixo *vertical*: `Core` e `Finance` não se enxergam.
+- **Monólito modular** (D-001) é o eixo *vertical*: `Core`, `Finance` e `Carteira` não se
+  enxergam.
 - **Onion** é o eixo *horizontal* dentro de cada módulo: a dependência sempre aponta para
   dentro, em direção ao `Domain`.
 
@@ -75,7 +82,9 @@ migrados, mas não pode tocar num `DbContext`. Cada módulo implementa `IDiagnos
     │   │   ├── OneZ.Core.Application/               CasosDeUso, Contratos, Abstracoes
     │   │   ├── OneZ.Core.Infra.Data/                Persistencia, Repositorios, Diagnostico
     │   │   └── OneZ.Core.Infra.CrossCutting.Ioc/    RegistroDoModuloCore
-    │   └── Finance/                  schema finance.* — mesmas quatro camadas
+    │   ├── Finance/                  schema finance.* — mesmas quatro camadas
+    │   └── Carteira/                 schema carteira.* — as quatro camadas + uma quinta:
+    │       └── OneZ.Carteira.Infra.Cotacoes/        IProvedorDeCotacao sobre HTTP (brapi)
     └── Host/
         └── OneZ.Api/
             ├── Program.cs            só composição: pipeline + registro dos módulos
@@ -85,8 +94,9 @@ migrados, mas não pode tocar num `DbContext`. Cada módulo implementa `IDiagnos
                 ├── Comum/            Envelope<T>
                 ├── Diagnostico/
                 ├── Usuarios/ Autenticacao/ Notificacoes/ Arquivos/        ← Core
-                └── Contas/ Categorias/ Transacoes/ Cartoes/ Faturas/
-                    Orcamentos/ Recorrencias/ Metas/                       ← Finance
+                ├── Contas/ Categorias/ Transacoes/ Cartoes/ Faturas/
+                │   Orcamentos/ Recorrencias/ Metas/                       ← Finance
+                └── Carteiras/                                             ← Carteira
 ```
 
 As pastas de área em `Models/` estão vazias (com `.gitkeep`) — são o lugar reservado dos
@@ -137,6 +147,25 @@ criaria duas versões da verdade.
 
 Sem `transferencia`: é um par de linhas em `transacao` (**D-017**). Sem `saldo_atual`: sempre
 calculado (**D-018**). Sem `moeda`: não há multimoeda no MVP (**D-020**).
+
+### `carteira.*` — 4 tabelas
+
+`carteira` · `ativo` · `movimentacao` · `alocacao_ideal`
+
+Entidade de topo é a **carteira**, não o usuário: o módulo é multi-carteira, e `ativo` e
+`movimentacao` referenciam `carteira_id`. Isso dá um nível a mais de isolamento do que o resto da
+plataforma — `usuário → carteira → ativo/movimentação` — e é por essa cadeia que o filtro global
+do `CarteiraDbContext` navega, em vez de duplicar `usuario_id` em quatro tabelas.
+
+Sem `posicao` e sem `preco_medio`: **tudo é derivado das movimentações** pela
+`CalculadoraDePosicao`, mesmo princípio de D-018. Sem `cotacao`: preço atual vem de fonte externa
+e é cacheado em memória, não persistido — persistir cotação criaria uma segunda verdade com
+validade própria para administrar.
+
+Duas exceções conscientes ao `DECIMAL(18,2)`: `movimentacao.quantidade` é `(18,8)`, porque cripto
+se compra em fração e duas casas zerariam a posição, e `movimentacao.preco_unitario` é `(18,6)`,
+para que quantidade × preço não derive do valor da nota de corretagem. Nenhum dos dois é valor
+monetário no sentido de D-014 — o dinheiro (custo, saldo, provento) continua em duas casas.
 
 ## Decisões de implementação
 
@@ -270,9 +299,10 @@ docker compose up -d postgres
 
 dotnet tool restore
 
-# A ordem importa: o Finance tem FK para core.usuario.
-dotnet dotnet-ef database update --context CoreDbContext    --project src/Modules/Core/OneZ.Core.Infra.Data
-dotnet dotnet-ef database update --context FinanceDbContext --project src/Modules/Finance/OneZ.Finance.Infra.Data
+# A ordem importa: Finance e Carteira têm FK para core.usuario.
+dotnet dotnet-ef database update --context CoreDbContext     --project src/Modules/Core/OneZ.Core.Infra.Data
+dotnet dotnet-ef database update --context FinanceDbContext  --project src/Modules/Finance/OneZ.Finance.Infra.Data
+dotnet dotnet-ef database update --context CarteiraDbContext --project src/Modules/Carteira/OneZ.Carteira.Infra.Data
 ```
 
 Conexão em tempo de projeto: variável `ONEZ_CONEXAO`, com fallback para
@@ -318,6 +348,53 @@ Todos sob `/api/v1/<modulo>/<recurso>`, sucesso envelopado em `data`, erro em `P
 | `GET /finance/parcelamentos` | Listagem. `POST /{id}/antecipar` responde **501** — L-03/L-04 abertas |
 | `POST /finance/importacoes` (multipart) · `GET /{id}` · `POST /{id}/confirmar` · `/descartar` | Importação de extrato OFX |
 | `/finance/importacoes/regras` (CRUD) | De-para `MEMO` → categoria. Escrita só nas regras do usuário |
+
+| Carteira | |
+|---|---|
+| `/carteira/carteiras` (CRUD) · `POST /{id}/selecionar` | Multi-carteira. A seleção é preferência do usuário (`core.preferencia_usuario`), não coluna |
+| `GET /carteira/ativos` · `GET /{id}` · `PUT /{id}` | Sem POST nem DELETE: o ativo nasce da primeira movimentação e morre com a última |
+| `GET /carteira/ativos/{id}/posicao` | Quantidade, preço médio, custo, proventos e — quando há cotação — saldo, variação e rentabilidade |
+| `/carteira/movimentacoes` (CRUD paginado) | Compra e venda. Filtro por período, classe, operação e texto |
+| `POST /carteira/movimentacoes/proventos` | Dividendo e JCP: payload próprio, sem quantidade nem preço unitário |
+| `GET /carteira/dashboard/resumo` | Consolidado: patrimônio, posições e alocação, numa leitura do histórico e uma consulta de cotações em lote |
+| `GET /carteira/dashboard/evolucao` | Curva de **custo investido** (`?desde=&ate=`), não de patrimônio a mercado |
+| `GET /carteira/dashboard/alocacao` · `PUT` | Metas por classe de ativo. O `PUT` substitui a alocação inteira |
+| `GET /carteira/dashboard/cotacao` | Preço sugerido no formulário. `preco: null` é resposta válida, não erro |
+
+Em todo endpoint do módulo, `carteiraId` é **opcional**: omitido, vale a carteira selecionada do
+usuário. É o que permite a mesma rota servir a tela normal e uma consulta dirigida a outra
+carteira.
+
+### Cotações — a única integração de saída do backend
+
+A B3 **não publica API de cotação para pessoa física**: o catálogo oficial dela é integralmente
+B2B, contratado por gerente de relacionamento, e cobre custódia e liquidação. Daí o
+`IProvedorDeCotacao`, com uma implementação por classe de ativo — hoje só o `ProvedorBrapi`,
+cobrindo ações, FIIs e ETFs. Cripto e Tesouro Direto entram como implementações irmãs, sem
+alterar o roteador nem os casos de uso; é o mesmo desenho do `ILeitorDeExtrato` no Finance.
+
+**Falha de provedor não é falha de requisição.** Sem rede, com a fonte fora do ar ou com o
+provedor recusando, a carteira continua respondendo custo, quantidade, preço médio e proventos,
+que são dados próprios; só o preço atual vem ausente, e o consolidado informa em
+`cotacoesIndisponiveis` quantos ativos estão nessa condição. Por isso o token é configuração
+opcional e não derruba a subida, ao contrário de `Keycloak:Authority` — e o brapi ainda atende
+requisição anônima, então o token melhora o limite em vez de ligar a funcionalidade.
+
+**O token não fica em `appsettings.json`**, que é versionado: em desenvolvimento vem do cofre de
+user-secrets (`dotnet user-secrets set "Cotacoes:Brapi:Token" "..."` na pasta do `OneZ.Api`,
+`UserSecretsId` declarado no csproj), e em produção da variável `Cotacoes__Brapi__Token`.
+Configuração que não está no arquivo é configuração que ninguém confere lendo o repositório — daí
+`PreparacaoDoModuloCarteira` registrar na subida **se** há token, e o tamanho de lote e o cache em
+vigor. Nunca o valor.
+
+`TamanhoDoLote` vale **1** por padrão, e não é arbitrário: o plano gratuito do brapi aceita um
+único ativo por requisição, e pedir dois devolve `400 QUOTES_PER_REQUEST_EXCEEDED` — com lote
+maior, uma carteira de dois papéis ficaria inteiramente sem preço. Efeito colateral bem-vindo:
+ticker inexistente devolve `404` e derruba só a si mesmo, não o lote. O custo é uma requisição por
+papel, absorvido pelo cache de `SegundosDeCache`.
+
+O cache é global e não por usuário — o preço de PETR4 é o mesmo para todo mundo, e segmentá-lo
+multiplicaria as chamadas externas pelo número de pessoas sem nenhum ganho.
 
 ### Importação de extratos (OFX)
 
@@ -429,8 +506,16 @@ que falta — com a checagem ingênua, acrescentar um padrão novo nunca chegari
 tabela populada. O seed só insere: retirar padrão obsoleto é trabalho de migration, com decisão
 explícita.
 
-Em desenvolvimento as migrations são aplicadas na subida (Core antes de Finance, por causa da FK
-para `core.usuario`). Em produção isso fica com o pipeline de deploy.
+O manifesto do Carteira cria uma **carteira vazia** no primeiro acesso. É o oposto da decisão do
+Finance sobre conta, e por um motivo concreto: a carteira inicial não carrega número nenhum —
+renomeá-la não altera resultado —, enquanto sem ela o usuário abriria o módulo num estado em que
+nada pode ser feito, já que todo lançamento exige uma carteira selecionada.
+
+`PreparacaoDoModuloCarteira` não semeia nada: o módulo não tem dado de referência compartilhado
+entre usuários. Preço de ativo vem de fonte externa e não se semeia.
+
+Em desenvolvimento as migrations são aplicadas na subida (Core antes de Finance e Carteira, por
+causa da FK para `core.usuario`). Em produção isso fica com o pipeline de deploy.
 
 ## Próximos passos
 

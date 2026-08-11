@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Integração de saída do módulo: preço de ativo vem de provedor externo por HTTP.
+       Fica fora de Infra.Data de propósito (C-05) — aquele projeto é persistência, e um
+       cliente HTTP com token, cache e política de retentativa não é isso. -->
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Caching.Memory" />
+    <PackageReference Include="Microsoft.Extensions.Http" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+    <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" />
+    <PackageReference Include="Microsoft.Extensions.Options.DataAnnotations" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\OneZ.Carteira.Domain\OneZ.Carteira.Domain.csproj" />
+  </ItemGroup>
+
+</Project>

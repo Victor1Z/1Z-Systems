@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\OneZ.Carteira.Domain\OneZ.Carteira.Domain.csproj" />
+  </ItemGroup>
+
+  <!-- Princípio arquitetural nº 1: assim como o Domain, esta camada NÃO referencia o módulo
+       Core. Precisando de dado do núcleo, é por contrato publicado — nunca por acesso direto. -->
+
+</Project>

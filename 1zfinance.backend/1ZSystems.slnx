@@ -14,6 +14,13 @@
     <Project Path="src/Modules/Core/OneZ.Core.Infra.Data/OneZ.Core.Infra.Data.csproj" />
     <Project Path="src/Modules/Core/OneZ.Core.Infra.CrossCutting.Ioc/OneZ.Core.Infra.CrossCutting.Ioc.csproj" />
   </Folder>
+  <Folder Name="/src/Modules/Carteira/">
+    <Project Path="src/Modules/Carteira/OneZ.Carteira.Domain/OneZ.Carteira.Domain.csproj" />
+    <Project Path="src/Modules/Carteira/OneZ.Carteira.Application/OneZ.Carteira.Application.csproj" />
+    <Project Path="src/Modules/Carteira/OneZ.Carteira.Infra.Data/OneZ.Carteira.Infra.Data.csproj" />
+    <Project Path="src/Modules/Carteira/OneZ.Carteira.Infra.Cotacoes/OneZ.Carteira.Infra.Cotacoes.csproj" />
+    <Project Path="src/Modules/Carteira/OneZ.Carteira.Infra.CrossCutting.Ioc/OneZ.Carteira.Infra.CrossCutting.Ioc.csproj" />
+  </Folder>
   <Folder Name="/src/Modules/Finance/">
     <Project Path="src/Modules/Finance/OneZ.Finance.Domain/OneZ.Finance.Domain.csproj" />
     <Project Path="src/Modules/Finance/OneZ.Finance.Application/OneZ.Finance.Application.csproj" />

@@ -1,4 +1,5 @@
 import type { CodigoModulo, DefinicaoModulo } from './tipos'
+import { moduloCarteira } from '@/modules/carteira'
 import { moduloFinance } from '@/modules/finance'
 
 /**
@@ -10,7 +11,7 @@ import { moduloFinance } from '@/modules/finance'
  * Para adicionar um módulo novo, basta acrescentar a definição nesta lista —
  * nenhum arquivo do núcleo precisa mudar (princípio arquitetural nº 7).
  */
-const modulosRegistrados: DefinicaoModulo[] = [moduloFinance]
+const modulosRegistrados: DefinicaoModulo[] = [moduloFinance, moduloCarteira]
 
 export function listarModulosRegistrados(): DefinicaoModulo[] {
   return modulosRegistrados

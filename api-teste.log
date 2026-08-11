@@ -1,0 +1,7 @@
+Unhandled exception. System.IO.FileNotFoundException: Could not load file or assembly 'Microsoft.AspNetCore.Authentication.JwtBearer, Version=10.0.10.0, Culture=neutral, PublicKeyToken=adb9793829ddae60'. O sistema n∆o pode encontrar o arquivo especificado.
+File name: 'Microsoft.AspNetCore.Authentication.JwtBearer, Version=10.0.10.0, Culture=neutral, PublicKeyToken=adb9793829ddae60'
+   at Program.<Main>$(String[] args)
+   at Program.<Main>$(String[] args)
+   at System.Runtime.CompilerServices.AsyncMethodBuilderCore.Start[TStateMachine](TStateMachine& stateMachine)
+   at Program.<Main>$(String[] args)
+   at Program.<Main>(String[] args)
