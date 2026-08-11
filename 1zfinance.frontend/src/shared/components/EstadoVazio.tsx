@@ -11,12 +11,12 @@ interface EstadoVazioProps {
 
 export function EstadoVazio({ icone = 'lista', titulo, descricao, acao }: EstadoVazioProps) {
   return (
-    <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-slate-300 bg-white px-6 py-14 text-center">
-      <span className="flex size-11 items-center justify-center rounded-full bg-slate-100 text-slate-400">
+    <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-borda-forte bg-superficie px-6 py-14 text-center">
+      <span className="flex size-11 items-center justify-center rounded-full bg-superficie-forte text-texto-tenue">
         <Icone nome={icone} tamanho={22} />
       </span>
-      <h2 className="text-sm font-semibold text-slate-800">{titulo}</h2>
-      {descricao && <p className="max-w-sm text-sm text-slate-500">{descricao}</p>}
+      <h2 className="text-sm font-semibold text-texto-forte">{titulo}</h2>
+      {descricao && <p className="max-w-sm text-sm text-texto-suave">{descricao}</p>}
       {acao && (
         <Link
           to={acao.para}

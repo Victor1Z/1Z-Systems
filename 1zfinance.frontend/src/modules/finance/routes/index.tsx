@@ -4,6 +4,7 @@ import { PaginaTransacoes } from '../pages/PaginaTransacoes'
 import { PaginaContas } from '../pages/PaginaContas'
 import { PaginaCategorias } from '../pages/PaginaCategorias'
 import { PaginaRecorrencias } from '../pages/PaginaRecorrencias'
+import { PaginaImportacao } from '../pages/PaginaImportacao'
 
 /**
  * Rotas do módulo, relativas a `/finance`. Quem as monta é o roteador do app,
@@ -15,6 +16,7 @@ export const rotasFinance: RouteObject[] = [
   { path: 'contas', element: <PaginaContas /> },
   { path: 'categorias', element: <PaginaCategorias /> },
   { path: 'recorrencias', element: <PaginaRecorrencias /> },
+  { path: 'importar', element: <PaginaImportacao /> },
   // Telas das etapas seguintes do roadmap ainda não existem.
   { path: '*', element: <Navigate to="/finance" replace /> },
 ]

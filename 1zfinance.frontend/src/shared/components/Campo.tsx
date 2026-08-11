@@ -9,10 +9,10 @@ import {
 import clsx from 'clsx'
 
 const BASE_CONTROLE =
-  'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 ' +
-  'placeholder:text-slate-400 transition-colors ' +
+  'w-full rounded-lg border border-borda-forte bg-superficie px-3 py-2 text-sm text-texto-forte ' +
+  'placeholder:text-texto-tenue transition-colors ' +
   'focus:border-marca-600 focus:ring-2 focus:ring-marca-600/20 focus:outline-none ' +
-  'disabled:bg-slate-100 disabled:text-slate-500 ' +
+  'disabled:bg-superficie-forte disabled:text-texto-suave ' +
   'aria-[invalid=true]:border-red-500 aria-[invalid=true]:focus:ring-red-500/20'
 
 interface EnvelopeProps {
@@ -27,17 +27,17 @@ interface EnvelopeProps {
 function Envelope({ id, rotulo, erro, dica, obrigatorio, children }: EnvelopeProps) {
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="text-sm font-medium text-slate-700">
+      <label htmlFor={id} className="text-sm font-medium text-texto">
         {rotulo}
-        {obrigatorio && <span className="ml-0.5 text-red-600">*</span>}
+        {obrigatorio && <span className="ml-0.5 text-red-600 dark:text-red-400">*</span>}
       </label>
       {children}
       {erro ? (
-        <p id={`${id}-erro`} role="alert" className="text-xs text-red-600">
+        <p id={`${id}-erro`} role="alert" className="text-xs text-red-600 dark:text-red-400">
           {erro}
         </p>
       ) : dica ? (
-        <p id={`${id}-dica`} className="text-xs text-slate-500">
+        <p id={`${id}-dica`} className="text-xs text-texto-suave">
           {dica}
         </p>
       ) : null}
@@ -143,7 +143,7 @@ export const CampoInterruptor = forwardRef<HTMLInputElement, CampoInterruptorPro
       <label
         htmlFor={id}
         className={clsx(
-          'flex cursor-pointer items-start gap-3 rounded-lg border border-slate-200 p-3 hover:bg-slate-50',
+          'flex cursor-pointer items-start gap-3 rounded-lg border border-borda p-3 hover:bg-superficie-suave',
           className,
         )}
       >
@@ -151,12 +151,12 @@ export const CampoInterruptor = forwardRef<HTMLInputElement, CampoInterruptorPro
           ref={ref}
           id={id}
           type="checkbox"
-          className="mt-0.5 size-4 rounded border-slate-300 text-marca-700 focus:ring-marca-600"
+          className="mt-0.5 size-4 rounded border-borda-forte text-marca-texto focus:ring-marca-600"
           {...resto}
         />
         <span className="flex flex-col">
-          <span className="text-sm font-medium text-slate-700">{rotulo}</span>
-          {descricao && <span className="text-xs text-slate-500">{descricao}</span>}
+          <span className="text-sm font-medium text-texto">{rotulo}</span>
+          {descricao && <span className="text-xs text-texto-suave">{descricao}</span>}
         </span>
       </label>
     )

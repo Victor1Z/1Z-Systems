@@ -2,19 +2,25 @@ import { clienteHttp } from '@/core/api/cliente-http'
 import type { PaginaDe } from '@/core/api/tipos'
 import type {
   Categoria,
+  ConfirmacaoImportacao,
   Conta,
   EntradaCategoria,
+  EntradaConfirmacaoImportacao,
   EntradaConta,
   EntradaLiquidacao,
   EntradaRecorrencia,
+  EntradaRegraImportacao,
   EntradaTransacao,
   EntradaTransferencia,
   EscopoRecorrencia,
   FiltrosTransacao,
   GastoPorCategoria,
+  Importacao,
   Parcelamento,
   PontoFluxoCaixa,
+  PreviaImportacao,
   Recorrencia,
+  RegraImportacao,
   ResumoMensal,
   SaldoConta,
   Transacao,
@@ -106,6 +112,49 @@ export const parcelamentosApi = {
     clienteHttp.post<Parcelamento>(`/finance/parcelamentos/${id}/antecipar`, {
       quantidadeParcelas,
     }),
+}
+
+export const importacoesApi = {
+  listar: () => clienteHttp.get<Importacao[]>('/finance/importacoes'),
+  obter: (id: string) => clienteHttp.get<PreviaImportacao>(`/finance/importacoes/${id}`),
+
+  /*
+   * Passos 1 a 4 do fluxo obrigatório (prévia, duplicidade, sugestão de
+   * categoria). Não grava lançamento nenhum — devolve o lote pendente.
+   *
+   * `multipart/form-data`, e não JSON: o conteúdo é binário, e base64 num corpo
+   * JSON cresceria o payload em um terço sem ganho. O `Content-Type` é
+   * deliberadamente `undefined` para o navegador escrevê-lo com o `boundary`,
+   * que ele só conhece na hora de serializar o `FormData`.
+   */
+  gerarPrevia: (contaId: string, arquivo: File) => {
+    const formulario = new FormData()
+    formulario.append('contaId', contaId)
+    formulario.append('arquivo', arquivo)
+
+    return clienteHttp.post<PreviaImportacao>('/finance/importacoes', formulario, {
+      headers: { 'Content-Type': undefined },
+    })
+  },
+
+  /** Passo 5: aplica os ajustes e grava o lote numa transação de banco só. */
+  confirmar: (id: string, entrada: EntradaConfirmacaoImportacao) =>
+    clienteHttp.post<ConfirmacaoImportacao>(`/finance/importacoes/${id}/confirmar`, entrada),
+
+  /** Descarta sem gravar. Permanece no histórico como recusado. */
+  descartar: (id: string) =>
+    clienteHttp.post<Importacao>(`/finance/importacoes/${id}/descartar`),
+}
+
+export const regrasImportacaoApi = {
+  /** Traz o catálogo de fábrica e as regras do usuário, na ordem de precedência real. */
+  listar: () => clienteHttp.get<RegraImportacao[]>('/finance/importacoes/regras'),
+  criar: (entrada: EntradaRegraImportacao) =>
+    clienteHttp.post<RegraImportacao>('/finance/importacoes/regras', entrada),
+  /** Padrão e tipo de correspondência não mudam — para trocá-los, apaga-se e cria-se de novo. */
+  atualizar: (id: string, entrada: EntradaRegraImportacao) =>
+    clienteHttp.put<RegraImportacao>(`/finance/importacoes/regras/${id}`, entrada),
+  excluir: (id: string) => clienteHttp.delete(`/finance/importacoes/regras/${id}`),
 }
 
 export const dashboardApi = {

@@ -11,10 +11,10 @@ namespace OneZ.Finance.Infra.Data.Modulo;
 /// usuário novo.
 /// </summary>
 /// <remarks>
-/// Contraparte exata de <c>moduloFinance</c> em
-/// <c>1zfinance.frontend/src/modules/finance/index.ts</c> — a lista de permissões é a mesma, e
-/// tem de continuar sendo: o frontend esconde botões por esses códigos e o backend os semeia em
-/// <c>core.permissao</c> a partir daqui.
+/// Contraparte de <c>moduloFinance</c> em <c>1zfinance.frontend/src/modules/finance/index.ts</c>.
+/// Os <b>códigos</b> são os mesmos dos dois lados — o frontend esconde botões por eles —, mas o
+/// mapa de perfil só existe aqui: quem decide o que um perfil abre é o backend, e o frontend nunca
+/// autoriza nada.
 ///
 /// Vive no <c>Infra.Data</c> porque preparar o usuário grava categorias; o Core só conhece a
 /// interface no SharedKernel e nunca a string <c>"finance"</c>.
@@ -29,21 +29,29 @@ public sealed class ManifestoDoFinance(FinanceDbContext contexto) : IModuloDaPla
 
     public string Versao => "0.1.0";
 
-    public IReadOnlyCollection<string> Permissoes =>
+    /// <summary>
+    /// Tudo o que o Finance faz hoje cabe em <c>acesso-basico</c>: são as operações do dono da
+    /// própria conta, que é o cenário da v1. Funcionalidade que exigir perfil distinto — fechamento
+    /// contábil, conta compartilhada somente-leitura — se declara com
+    /// <c>new PermissaoDoModulo(codigo, PerfisDeAcesso.OutroPerfil)</c>.
+    /// </summary>
+    public IReadOnlyCollection<PermissaoDoModulo> Permissoes =>
     [
-        "finance.transacao.visualizar",
-        "finance.transacao.criar",
-        "finance.transacao.editar",
-        "finance.transacao.excluir",
-        "finance.conta.visualizar",
-        "finance.conta.criar",
-        "finance.conta.editar",
-        "finance.categoria.visualizar",
-        "finance.categoria.criar",
-        "finance.recorrencia.visualizar",
-        "finance.recorrencia.criar",
-        "finance.recorrencia.editar",
-        "finance.relatorio.visualizar",
+        PermissaoDoModulo.Basica("finance.transacao.visualizar"),
+        PermissaoDoModulo.Basica("finance.transacao.criar"),
+        PermissaoDoModulo.Basica("finance.transacao.editar"),
+        PermissaoDoModulo.Basica("finance.transacao.excluir"),
+        PermissaoDoModulo.Basica("finance.conta.visualizar"),
+        PermissaoDoModulo.Basica("finance.conta.criar"),
+        PermissaoDoModulo.Basica("finance.conta.editar"),
+        PermissaoDoModulo.Basica("finance.categoria.visualizar"),
+        PermissaoDoModulo.Basica("finance.categoria.criar"),
+        PermissaoDoModulo.Basica("finance.recorrencia.visualizar"),
+        PermissaoDoModulo.Basica("finance.recorrencia.criar"),
+        PermissaoDoModulo.Basica("finance.recorrencia.editar"),
+        PermissaoDoModulo.Basica("finance.relatorio.visualizar"),
+        PermissaoDoModulo.Basica("finance.importacao.visualizar"),
+        PermissaoDoModulo.Basica("finance.importacao.criar"),
     ];
 
     /// <summary>
@@ -113,6 +121,11 @@ internal static class CategoriasPadrao
         ("Salário", TipoCategoria.Receita, "#4a3aa7", ["Décimo terceiro", "Férias"]),
         ("Trabalho autônomo", TipoCategoria.Receita, "#1baf7a", ["Freelance"]),
         ("Rendimentos", TipoCategoria.Receita, "#2a78d6", ["Investimentos", "Aluguéis recebidos"]),
+        // Entrada que não é renda: acerto de conta, rateio, devolução. Já era citada como exemplo
+        // de receita em [[01 - 1Z Finance — Conceitos Financeiros]] e passou a ser necessária de
+        // fato com a importação de extratos — é onde o Pix recebido de terceiro cai por padrão,
+        // para não inflar o indicador de renda do dashboard com dinheiro que só passou pela conta.
+        ("Reembolsos", TipoCategoria.Receita, "#e87ba4", []),
         ("Outras receitas", TipoCategoria.Receita, "#eda100", []),
     ];
 }

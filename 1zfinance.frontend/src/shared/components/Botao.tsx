@@ -7,11 +7,16 @@ type Variante = 'primario' | 'secundario' | 'discreto' | 'perigo'
 type Tamanho = 'pequeno' | 'medio' | 'grande'
 
 const VARIANTES: Record<Variante, string> = {
-  primario: 'bg-marca-700 text-white hover:bg-marca-800 disabled:bg-marca-300',
+  // O desabilitado clareia no tema claro e escurece no escuro — nos dois casos
+  // ele precisa recuar em relação ao botão ativo, e recuar é sempre na direção
+  // do fundo.
+  primario:
+    'bg-marca-700 text-white hover:bg-marca-800 disabled:bg-marca-300 dark:disabled:bg-marca-900 dark:disabled:text-marca-300',
   secundario:
-    'bg-white text-slate-700 ring-1 ring-inset ring-slate-300 hover:bg-slate-50 disabled:text-slate-400',
-  discreto: 'text-slate-600 hover:bg-slate-100 disabled:text-slate-400',
-  perigo: 'bg-red-600 text-white hover:bg-red-700 disabled:bg-red-300',
+    'bg-superficie text-texto ring-1 ring-inset ring-borda-forte hover:bg-superficie-suave disabled:text-texto-tenue',
+  discreto: 'text-texto hover:bg-superficie-forte disabled:text-texto-tenue',
+  perigo:
+    'bg-red-600 text-white hover:bg-red-700 disabled:bg-red-300 dark:disabled:bg-red-900 dark:disabled:text-red-300',
 }
 
 const TAMANHOS: Record<Tamanho, string> = {

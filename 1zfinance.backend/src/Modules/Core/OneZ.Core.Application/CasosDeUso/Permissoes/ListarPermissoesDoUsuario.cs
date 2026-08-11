@@ -12,32 +12,36 @@ namespace OneZ.Core.Application.CasosDeUso.Permissoes;
 /// (<c>usar-permissoes.ts</c>); autorizar de verdade é papel de cada endpoint.
 /// </summary>
 /// <remarks>
-/// <b>A concessão mudou de lugar, a regra não.</b> Antes o cruzamento era
-/// <c>usuario_papel × papel_permissao</c> no banco; agora a concessão vem nas <i>client roles</i>
-/// do token do Keycloak. O contrato HTTP é o mesmo, e o frontend não percebeu a troca.
+/// <b>A concessão mudou de granularidade, o contrato não.</b> O token não traz mais uma role por
+/// funcionalidade: traz o <b>perfil</b> do usuário (<c>acesso-basico</c>). Quem sabe traduzir
+/// perfil em funcionalidade é o catálogo de cada módulo. A resposta HTTP continua sendo a mesma
+/// lista de códigos, e o frontend não percebeu a troca.
 ///
 /// O resultado é a interseção de três coisas:
 /// <list type="number">
-///   <item>o que o realm concedeu ao usuário (roles do token);</item>
-///   <item>o que os módulos declaram existir (<see cref="IModuloDaPlataforma.Permissoes"/>) — é o
-///   que descarta roles de clients que não são módulos, como <c>account.manage-account</c>;</item>
-///   <item>quais módulos o usuário mantém <b>ativos</b> — módulo desligado não entrega permissão,
-///   senão o menu de um módulo desativado voltaria a aparecer.</item>
+///   <item>quais módulos o usuário mantém <b>ativos</b> — módulo desligado não entrega
+///   funcionalidade, senão o menu de um módulo desativado voltaria a aparecer;</item>
+///   <item>o que esses módulos declaram existir (<see cref="IModuloDaPlataforma.Permissoes"/>);</item>
+///   <item>quais dessas funcionalidades caem num perfil que o realm concedeu ao usuário.</item>
 /// </list>
+///
+/// Perfil que o token traz e nenhum módulo reconhece (<c>offline_access</c> e as demais roles
+/// embutidas do Keycloak) não abre nada — a lista é construída a partir do catálogo, nunca a
+/// partir do token.
 /// </remarks>
 public sealed class ListarPermissoesDoUsuario(
     IRepositorioDeModulos modulos,
     IEnumerable<IModuloDaPlataforma> modulosDaPlataforma,
-    IPermissoesDoUsuario permissoesDoToken,
+    IPerfisDoUsuario perfisDoToken,
     IUsuarioAtual usuarioAtual)
 {
     public async Task<IReadOnlyList<string>> ExecutarAsync(CancellationToken cancelamento = default)
     {
         var usuarioId = usuarioAtual.Id ?? throw new ExcecaoDeDominio("Requisição sem usuário autenticado.");
 
-        var concedidas = permissoesDoToken.Codigos;
+        var perfis = perfisDoToken.Perfis.ToHashSet();
 
-        if (concedidas.Count == 0)
+        if (perfis.Count == 0)
         {
             return [];
         }
@@ -54,11 +58,15 @@ public sealed class ListarPermissoesDoUsuario(
             return [];
         }
 
-        var declaradas = modulosDaPlataforma
-            .Where(modulo => codigosAtivos.Contains(modulo.Codigo))
-            .SelectMany(modulo => modulo.Permissoes)
-            .ToHashSet();
-
-        return [.. concedidas.Where(declaradas.Contains).Order()];
+        return
+        [
+            .. modulosDaPlataforma
+                .Where(modulo => codigosAtivos.Contains(modulo.Codigo))
+                .SelectMany(modulo => modulo.Permissoes)
+                .Where(permissao => perfis.Contains(permissao.Perfil))
+                .Select(permissao => permissao.Codigo)
+                .Distinct()
+                .Order(),
+        ];
     }
 }

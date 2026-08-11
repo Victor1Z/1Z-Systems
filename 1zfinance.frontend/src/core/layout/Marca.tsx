@@ -13,7 +13,7 @@ export function Marca({ className, compacta = false }: MarcaProps) {
         {configuracao.produto.nomeCurto}
       </span>
       {!compacta && (
-        <span className="text-base font-semibold text-slate-900">{configuracao.produto.nome}</span>
+        <span className="text-base font-semibold text-texto-forte">{configuracao.produto.nome}</span>
       )}
     </div>
   )

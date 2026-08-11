@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import clsx from 'clsx'
 import { Esqueleto } from '@/shared/components/TelaCarregando'
 import { formatarData } from '@/shared/formatting/datas'
 import { formatarDinheiro } from '@/shared/formatting/dinheiro'
@@ -35,7 +36,7 @@ export function GraficoFluxoCaixa({ dados, carregando = false }: GraficoFluxoCai
   }
 
   if (!grafico) {
-    return <p className="py-12 text-center text-sm text-slate-500">Sem dados para o período.</p>
+    return <p className="py-12 text-center text-sm text-texto-suave">Sem dados para o período.</p>
   }
 
   const { pontos, caminhoRealizado, caminhoProjetado, areaRealizada, yZero, indiceCorte } = grafico
@@ -56,22 +57,27 @@ export function GraficoFluxoCaixa({ dados, carregando = false }: GraficoFluxoCai
           setIndiceAtivo(Math.min(Math.max(indice, 0), pontos.length - 1))
         }}
       >
+        {/*
+          Pintura por classe, não por atributo `stroke="#..."`: o SVG participa
+          do tema como o resto da tela, e um hexadecimal fixo aqui sobreviveria à
+          troca para o escuro — a linha do zero sumiria no fundo.
+        */}
         {/* Linha do zero: cruzar para baixo dela é entrar no negativo. */}
         <line
           x1={MARGEM.esquerda}
           x2={LARGURA - MARGEM.direita}
           y1={yZero}
           y2={yZero}
-          stroke="#e2e8f0"
+          className="stroke-borda"
           strokeWidth={1}
         />
 
-        <path d={areaRealizada} fill="#0f766e" fillOpacity={0.08} />
+        <path d={areaRealizada} className="fill-marca-texto" fillOpacity={0.08} />
 
         <path
           d={caminhoRealizado}
           fill="none"
-          stroke="#0f766e"
+          className="stroke-marca-texto"
           strokeWidth={2}
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -81,7 +87,7 @@ export function GraficoFluxoCaixa({ dados, carregando = false }: GraficoFluxoCai
           <path
             d={caminhoProjetado}
             fill="none"
-            stroke="#0f766e"
+            className="stroke-marca-texto"
             strokeOpacity={0.55}
             strokeWidth={2}
             strokeDasharray="5 4"
@@ -94,8 +100,7 @@ export function GraficoFluxoCaixa({ dados, carregando = false }: GraficoFluxoCai
             cx={pontos[indiceCorte].x}
             cy={pontos[indiceCorte].y}
             r={4}
-            fill="#0f766e"
-            stroke="#ffffff"
+            className="fill-marca-texto stroke-superficie"
             strokeWidth={2}
           />
         )}
@@ -107,16 +112,19 @@ export function GraficoFluxoCaixa({ dados, carregando = false }: GraficoFluxoCai
               x2={ativo.x}
               y1={MARGEM.topo}
               y2={ALTURA - MARGEM.base}
-              stroke="#94a3b8"
+              className="stroke-texto-tenue"
               strokeWidth={1}
               strokeDasharray="3 3"
             />
+            {/* Ponto vazado no trecho projetado, cheio no realizado. */}
             <circle
               cx={ativo.x}
               cy={ativo.y}
               r={5}
-              fill={ativo.projetado ? '#ffffff' : '#0f766e'}
-              stroke="#0f766e"
+              className={clsx(
+                'stroke-marca-texto',
+                ativo.projetado ? 'fill-superficie' : 'fill-marca-texto',
+              )}
               strokeWidth={2}
             />
           </>
@@ -125,26 +133,26 @@ export function GraficoFluxoCaixa({ dados, carregando = false }: GraficoFluxoCai
 
       {ativo && (
         <div
-          className="pointer-events-none absolute top-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs shadow-lg"
+          className="pointer-events-none absolute top-2 rounded-lg border border-borda bg-superficie px-3 py-2 text-xs shadow-lg"
           style={{
             left: `calc(${(ativo.x / LARGURA) * 100}% - 70px)`,
           }}
         >
-          <p className="font-medium text-slate-900">{formatarData(ativo.data)}</p>
-          <p className="tabular mt-0.5 text-slate-600">{formatarDinheiro(ativo.saldo)}</p>
-          <p className="mt-0.5 text-slate-400">{ativo.projetado ? 'Projetado' : 'Realizado'}</p>
+          <p className="font-medium text-texto-forte">{formatarData(ativo.data)}</p>
+          <p className="tabular mt-0.5 text-texto">{formatarDinheiro(ativo.saldo)}</p>
+          <p className="mt-0.5 text-texto-tenue">{ativo.projetado ? 'Projetado' : 'Realizado'}</p>
         </div>
       )}
 
-      <div className="mt-1 flex items-center justify-between text-xs text-slate-400">
+      <div className="mt-1 flex items-center justify-between text-xs text-texto-tenue">
         <span>{formatarData(pontos[0].data)}</span>
         <span className="flex items-center gap-3">
           <span className="flex items-center gap-1.5">
-            <span className="h-0.5 w-4 bg-marca-700" aria-hidden="true" /> Realizado
+            <span className="h-0.5 w-4 bg-marca-texto" aria-hidden="true" /> Realizado
           </span>
           <span className="flex items-center gap-1.5">
             <span
-              className="h-0.5 w-4 border-t-2 border-dashed border-marca-700 opacity-60"
+              className="h-0.5 w-4 border-t-2 border-dashed border-marca-texto opacity-60"
               aria-hidden="true"
             />
             Projetado

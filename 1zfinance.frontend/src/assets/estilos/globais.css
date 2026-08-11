@@ -1,6 +1,14 @@
 @import 'tailwindcss';
 
 /*
+ * Tema por classe no <html>, não por `prefers-color-scheme` direto: a
+ * preferência do sistema é só o **padrão**, e o usuário pode fixar claro ou
+ * escuro. Quem põe e tira `.dark` é o `ProvedorTema` — e, antes do React montar,
+ * o script de primeira pintura no `index.html`.
+ */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
  * Identidade visual do 1Z Systems (Etapa 1 do roadmap).
  * Tokens centralizados aqui — nenhum componente deve usar cor literal.
  * Tailwind CSS foi decidido em D-005: sem biblioteca de componentes prontos.
@@ -16,6 +24,38 @@
   --color-marca-700: #0f766e;
   --color-marca-800: #115e59;
   --color-marca-900: #134e4a;
+
+  /*
+   * Neutros semânticos — o papel do tom, não o tom em si. É o que permite o
+   * modo escuro existir sem `dark:` espalhado por 30 componentes: cada token
+   * troca de valor em `.dark`, lá embaixo, e a interface inteira acompanha.
+   */
+  --color-fundo: #f8fafc;
+  --color-superficie: #ffffff;
+  /** Realce discreto sobre a superfície: hover de linha, cabeçalho de tabela, rodapé de modal. */
+  --color-superficie-suave: #f8fafc;
+  /** Um degrau acima: hover de botão discreto, avatar, bloco de código. */
+  --color-superficie-forte: #f1f5f9;
+
+  --color-borda: #e2e8f0;
+  --color-borda-suave: #f1f5f9;
+  /** Contorno de controle de formulário — precisa ser visível, não só sugerido. */
+  --color-borda-forte: #cbd5e1;
+
+  --color-texto-forte: #0f172a;
+  --color-texto: #334155;
+  --color-texto-suave: #64748b;
+  --color-texto-tenue: #94a3b8;
+
+  /** Camada atrás de modal e menu lateral. Já inclui a opacidade. */
+  --color-sobreposicao: rgb(15 23 42 / 0.4);
+  /** Cor da sombra dos cartões — no escuro ela adensa em vez de clarear. */
+  --color-sombra: rgb(226 232 240 / 0.5);
+
+  /** Tinta da marca legível sobre o fundo corrente — links e traços de gráfico. */
+  --color-marca-texto: #0f766e;
+  /** Fundo de item selecionado no menu. */
+  --color-marca-realce: #f0fdfa;
 
   /* Semântica financeira — entrada e saída de dinheiro. */
   --color-receita: #059669;
@@ -37,13 +77,62 @@
   --font-mono: ui-monospace, 'Cascadia Mono', 'Segoe UI Mono', monospace;
 }
 
+/*
+ * O par escuro dos mesmos tokens.
+ *
+ * Não é o claro invertido: no escuro a superfície é **mais clara** que o fundo
+ * (papel iluminado, não papel branco), e as cores de dinheiro sobem de tom —
+ * emerald-600 sobre fundo escuro perde contraste, emerald-400 não.
+ */
+.dark {
+  --color-fundo: #0b1220;
+  --color-superficie: #131c2b;
+  --color-superficie-suave: #1a2434;
+  --color-superficie-forte: #222d3f;
+
+  --color-borda: #2c3849;
+  --color-borda-suave: #212c3c;
+  --color-borda-forte: #3d4a5c;
+
+  --color-texto-forte: #f1f5f9;
+  --color-texto: #cbd5e1;
+  --color-texto-suave: #94a3b8;
+  --color-texto-tenue: #64748b;
+
+  --color-sobreposicao: rgb(2 6 23 / 0.7);
+  --color-sombra: rgb(2 6 23 / 0.5);
+
+  --color-marca-texto: #5eead4;
+  --color-marca-realce: rgb(20 184 166 / 0.14);
+
+  --color-receita: #34d399;
+  --color-receita-suave: rgb(5 150 105 / 0.16);
+  --color-despesa: #f87171;
+  --color-despesa-suave: rgb(220 38 38 / 0.16);
+  --color-transferencia: #a5b4fc;
+  --color-transferencia-suave: rgb(99 102 241 / 0.16);
+
+  --color-status-prevista: #94a3b8;
+  --color-status-pendente: #fbbf24;
+  --color-status-paga: #34d399;
+  --color-status-recebida: #34d399;
+  --color-status-atrasada: #f87171;
+  --color-status-cancelada: #64748b;
+}
+
 @layer base {
   html {
     -webkit-text-size-adjust: 100%;
+    /* Faz o navegador acompanhar: barra de rolagem, `<select>`, seletor de data. */
+    color-scheme: light;
+  }
+
+  html.dark {
+    color-scheme: dark;
   }
 
   body {
-    @apply bg-slate-50 text-slate-800 antialiased;
+    @apply bg-fundo text-texto antialiased;
     font-family: var(--font-sans);
   }
 

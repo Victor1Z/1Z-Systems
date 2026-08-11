@@ -28,9 +28,9 @@ export function TabelaTransacoes({
   aoReabrir,
 }: TabelaTransacoesProps) {
   return (
-    <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+    <div className="overflow-x-auto rounded-xl border border-borda bg-superficie">
       <table className="w-full min-w-3xl text-left text-sm">
-        <thead className="border-b border-slate-200 bg-slate-50 text-xs tracking-wide text-slate-500 uppercase">
+        <thead className="border-b border-borda bg-superficie-suave text-xs tracking-wide text-texto-suave uppercase">
           <tr>
             <th scope="col" className="px-4 py-3 font-medium">Vencimento</th>
             <th scope="col" className="px-4 py-3 font-medium">Descrição</th>
@@ -44,7 +44,7 @@ export function TabelaTransacoes({
           </tr>
         </thead>
 
-        <tbody className="divide-y divide-slate-100">
+        <tbody className="divide-y divide-borda-suave">
           {carregando
             ? Array.from({ length: 5 }, (_, indice) => (
                 <tr key={indice}>
@@ -57,16 +57,16 @@ export function TabelaTransacoes({
                 <tr
                   key={transacao.id}
                   className={clsx(
-                    'hover:bg-slate-50',
+                    'hover:bg-superficie-suave',
                     transacao.status === 'Cancelada' && 'opacity-60',
                   )}
                 >
-                  <td className="px-4 py-3 whitespace-nowrap text-slate-600">
+                  <td className="px-4 py-3 whitespace-nowrap text-texto">
                     {formatarData(transacao.dataVencimento)}
                   </td>
 
                   <td className="px-4 py-3">
-                    <p className="font-medium text-slate-900">{transacao.descricao}</p>
+                    <p className="font-medium text-texto-forte">{transacao.descricao}</p>
                     <div className="mt-0.5 flex flex-wrap items-center gap-1">
                       {/* Recorrente e parcelada são origens distintas da mesma ocorrência. */}
                       {transacao.recorrenciaId && (
@@ -85,20 +85,23 @@ export function TabelaTransacoes({
 
                   <td className="px-4 py-3">
                     {transacao.categoriaNome ? (
-                      <span className="inline-flex items-center gap-1.5 text-slate-600">
+                      <span className="inline-flex items-center gap-1.5 text-texto">
                         <span
                           className="size-2 shrink-0 rounded-full"
-                          style={{ backgroundColor: transacao.categoriaCor ?? '#94a3b8' }}
+                          style={{
+                            backgroundColor:
+                              transacao.categoriaCor ?? 'var(--color-texto-tenue)',
+                          }}
                           aria-hidden="true"
                         />
                         {transacao.categoriaNome}
                       </span>
                     ) : (
-                      <span className="text-slate-400">—</span>
+                      <span className="text-texto-tenue">—</span>
                     )}
                   </td>
 
-                  <td className="px-4 py-3 text-slate-600">{transacao.contaNome ?? '—'}</td>
+                  <td className="px-4 py-3 text-texto">{transacao.contaNome ?? '—'}</td>
 
                   <td className="px-4 py-3">
                     <EtiquetaStatus status={transacao.status} />
@@ -112,7 +115,7 @@ export function TabelaTransacoes({
                     {/* Previsto e efetivo divergindo é informação, não erro. */}
                     {transacao.valorEfetivo &&
                       transacao.valorEfetivo !== transacao.valorPrevisto && (
-                        <p className="text-xs text-slate-400">
+                        <p className="text-xs text-texto-tenue">
                           previsto: <ValorMonetario valor={transacao.valorPrevisto} tamanho="pequeno" />
                         </p>
                       )}

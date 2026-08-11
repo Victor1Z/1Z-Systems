@@ -30,13 +30,13 @@ export class LimiteDeErro extends Component<LimiteDeErroProps, LimiteDeErroState
     }
 
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-slate-50 px-6 text-center">
-        <h1 className="text-lg font-semibold text-slate-900">Algo saiu errado</h1>
-        <p className="max-w-md text-sm text-slate-600">
+      <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-fundo px-6 text-center">
+        <h1 className="text-lg font-semibold text-texto-forte">Algo saiu errado</h1>
+        <p className="max-w-md text-sm text-texto">
           A tela não pôde ser carregada. Recarregue a página; se o problema continuar, o erro está
           registrado no console do navegador.
         </p>
-        <pre className="max-w-lg overflow-x-auto rounded-lg bg-slate-100 p-3 text-left text-xs text-slate-600">
+        <pre className="max-w-lg overflow-x-auto rounded-lg bg-superficie-forte p-3 text-left text-xs text-texto">
           {this.state.erro.message}
         </pre>
         <button

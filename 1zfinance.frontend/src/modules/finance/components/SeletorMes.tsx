@@ -20,7 +20,7 @@ export function SeletorMes({ mes, aoAlterar }: SeletorMesProps) {
         ‹
       </Botao>
 
-      <span className="min-w-40 text-center text-sm font-medium text-slate-700">
+      <span className="min-w-40 text-center text-sm font-medium text-texto">
         {formatarMesReferencia(mes)}
       </span>
 

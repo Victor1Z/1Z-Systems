@@ -60,29 +60,50 @@ nome, e-mail e senha são do Keycloak.
 |---|---|---|
 | `onez-frontend` | público + PKCE (S256) | A SPA. Sem segredo, porque não há onde guardar um segredo num navegador. |
 | `onez-api` | bearer-only | A audiência que a API exige no token. |
-| `core` | bearer-only | Contêiner das permissões do núcleo. |
-| `finance` | bearer-only | Contêiner das permissões do 1Z Finance. |
+| `core` | bearer-only | Reservado ao núcleo. Sem roles: perfil é realm role. |
+| `finance` | bearer-only | Reservado ao 1Z Finance. Sem roles: perfil é realm role. |
 
-### Permissões
+### Perfis de acesso
 
-O código `<modulo>.<entidade>.<acao>` continua o mesmo de antes — mudou onde ele mora. O nome do
-client é o `<modulo>` e o nome da role é o `<entidade>.<acao>`:
+**A role é o perfil de quem usa, não a funcionalidade.** Existe uma realm role por perfil, e hoje
+existe um perfil só:
 
+| Realm role | Para quem |
+|---|---|
+| `acesso-basico` | Todo usuário do sistema. Abre tudo o que o dono da própria conta faz. |
+
+Todo usuário novo recebe `default-roles-1z-systems`, que compõe `acesso-basico`.
+
+O realm **não sabe** quais funcionalidades cada perfil abre, e é esse o ponto. Quem responde é o
+manifesto de cada módulo, que declara a funcionalidade junto do perfil que a concede:
+
+```csharp
+// ManifestoDoFinance.Permissoes
+PermissaoDoModulo.Basica("finance.transacao.editar")   // → perfil acesso-basico
 ```
-client "finance" + role "transacao.editar"  →  finance.transacao.editar
-```
 
-Todo usuário novo recebe `default-roles-1z-systems`, que compõe **todas** as roles dos módulos.
-Isso reproduz a regra da v1: em uso individual, o dono da conta tem tudo no módulo que ativou.
-Quando existir tela de papéis, é essa composição que deixa de ser total.
+Daí a propriedade que interessa no dia a dia: **funcionalidade nova não mexe neste arquivo.** Ela
+entra no manifesto do módulo e passa a valer para quem já tem o perfil. O JSON do realm só muda
+quando nasce um *perfil* novo — decisão de produto, não de implementação.
 
-`GET /api/v1/core/permissoes` devolve a interseção de três coisas: o que o realm concedeu, o que
-os módulos declaram existir (`IModuloDaPlataforma.Permissoes`) e quais módulos o usuário mantém
-ativos.
+`GET /api/v1/core/permissoes` continua devolvendo os códigos
+`<modulo>.<entidade>.<acao>`, agora como a interseção de: quais módulos o usuário mantém ativos,
+o que esses módulos declaram existir e quais dessas funcionalidades caem num perfil que o token
+concede.
 
-> **Duas listas que precisam andar juntas:** as roles do client `finance` no realm e
-> `ManifestoDoFinance.Permissoes` no backend. Uma role que o manifesto não declara é ignorada;
-> uma permissão declarada sem role correspondente nunca é concedida.
+> **Por que realm role e não client role:** perfil descreve a pessoa, e a pessoa é a mesma em todos
+> os módulos. Como client role, `acesso-basico` teria de ser repetida em `finance`, `tasks`,
+> `calendar`… — o acoplamento que o princípio arquitetural nº 1 evita.
+
+#### Criar um perfil novo
+
+1. constante em `PerfisDeAcesso` (SharedKernel);
+2. realm role aqui, em `roles.realm`;
+3. nas permissões do manifesto que pertencem a ele, trocar `PermissaoDoModulo.Basica(codigo)` por
+   `new PermissaoDoModulo(codigo, PerfisDeAcesso.NovoPerfil)`.
+
+Perfil que o token traz e nenhum módulo reconhece não abre nada — as roles embutidas do Keycloak
+(`offline_access`, `uma_authorization`) caem nesse caso e são ignoradas sem tratamento especial.
 
 ### Verificação em duas etapas (TOTP)
 

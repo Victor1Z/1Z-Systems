@@ -22,7 +22,7 @@ export function WidgetResumoFinanceiro() {
         titulo="Resumo financeiro"
         descricao="Mês corrente"
         acao={
-          <Link to="/finance" className="text-xs font-medium text-marca-700 hover:underline">
+          <Link to="/finance" className="text-xs font-medium text-marca-texto hover:underline">
             Abrir
           </Link>
         }
@@ -36,18 +36,18 @@ export function WidgetResumoFinanceiro() {
           </div>
         ) : (
           <>
-            <p className="text-xs text-slate-500">Saldo realizado</p>
+            <p className="text-xs text-texto-suave">Saldo realizado</p>
             <ValorMonetario valor={data?.saldoRealizado} tamanho="grande" colorirPorSinal />
 
             <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">
               <div>
-                <dt className="text-xs text-slate-500">Receitas</dt>
+                <dt className="text-xs text-texto-suave">Receitas</dt>
                 <dd>
                   <ValorMonetario valor={data?.receitasRealizadas} tipo="Receita" />
                 </dd>
               </div>
               <div>
-                <dt className="text-xs text-slate-500">Despesas</dt>
+                <dt className="text-xs text-texto-suave">Despesas</dt>
                 <dd>
                   <ValorMonetario valor={data?.despesasRealizadas} tipo="Despesa" />
                 </dd>
@@ -55,7 +55,7 @@ export function WidgetResumoFinanceiro() {
             </dl>
 
             {data && data.quantidadeAtrasadas > 0 && (
-              <p className="mt-4 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900">
+              <p className="mt-4 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:bg-amber-500/12 dark:text-amber-200">
                 {data.quantidadeAtrasadas} em atraso · {formatarDinheiro(data.valorAtrasado)}
               </p>
             )}

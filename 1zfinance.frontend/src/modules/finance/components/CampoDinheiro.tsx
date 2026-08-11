@@ -35,13 +35,13 @@ export function CampoDinheiro<T extends FieldValues>({
       name={nome}
       render={({ field }) => (
         <div className="flex flex-col gap-1.5">
-          <label htmlFor={id} className="text-sm font-medium text-slate-700">
+          <label htmlFor={id} className="text-sm font-medium text-texto">
             {rotulo}
-            <span className="ml-0.5 text-red-600">*</span>
+            <span className="ml-0.5 text-red-600 dark:text-red-400">*</span>
           </label>
 
           <div className="relative">
-            <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm text-slate-400">
+            <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm text-texto-tenue">
               R$
             </span>
             <input
@@ -56,7 +56,7 @@ export function CampoDinheiro<T extends FieldValues>({
               onBlur={field.onBlur}
               ref={field.ref}
               className={clsx(
-                'tabular w-full rounded-lg border border-slate-300 bg-white py-2 pr-3 pl-10 text-right text-sm',
+                'tabular w-full rounded-lg border border-borda-forte bg-superficie py-2 pr-3 pl-10 text-right text-sm',
                 'focus:border-marca-600 focus:ring-2 focus:ring-marca-600/20 focus:outline-none',
                 erro && 'border-red-500 focus:ring-red-500/20',
               )}
@@ -64,11 +64,11 @@ export function CampoDinheiro<T extends FieldValues>({
           </div>
 
           {erro ? (
-            <p id={`${id}-erro`} role="alert" className="text-xs text-red-600">
+            <p id={`${id}-erro`} role="alert" className="text-xs text-red-600 dark:text-red-400">
               {erro}
             </p>
           ) : dica ? (
-            <p className="text-xs text-slate-500">{dica}</p>
+            <p className="text-xs text-texto-suave">{dica}</p>
           ) : null}
         </div>
       )}

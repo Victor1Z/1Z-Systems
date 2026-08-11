@@ -23,7 +23,13 @@ export interface DefinicaoModulo {
   menu: GrupoMenu[]
   /** Widgets oferecidos ao dashboard geral. */
   widgets?: WidgetDashboard[]
-  /** Permissões no padrão `<modulo>.<entidade>.<acao>`. */
+  /**
+   * Permissões no padrão `<modulo>.<entidade>.<acao>` que o módulo publica.
+   *
+   * Só o **código** vive aqui. A qual perfil de acesso cada um pertence é decisão do backend
+   * (`ManifestoDoFinance.Permissoes`), e não se espelha neste arquivo: o frontend nunca autoriza
+   * nada — ele recebe de `GET /core/permissoes` a lista já resolvida e a usa para esconder botão.
+   */
   permissoes?: string[]
 }
 
@@ -82,3 +88,7 @@ export type NomeIcone =
   | 'x'
   | 'menu'
   | 'busca'
+  | 'importar'
+  | 'sol'
+  | 'lua'
+  | 'monitor'

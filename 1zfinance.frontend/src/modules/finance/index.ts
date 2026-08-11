@@ -32,6 +32,12 @@ export const moduloFinance: DefinicaoModulo = {
         { rotulo: 'Contas', para: '/finance/contas', icone: 'banco' },
         { rotulo: 'Categorias', para: '/finance/categorias', icone: 'etiqueta' },
         { rotulo: 'Recorrências', para: '/finance/recorrencias', icone: 'repetir' },
+        {
+          rotulo: 'Importar extrato',
+          para: '/finance/importar',
+          icone: 'importar',
+          permissao: 'finance.importacao.criar',
+        },
       ],
     },
   ],
@@ -60,5 +66,7 @@ export const moduloFinance: DefinicaoModulo = {
     'finance.recorrencia.criar',
     'finance.recorrencia.editar',
     'finance.relatorio.visualizar',
+    'finance.importacao.visualizar',
+    'finance.importacao.criar',
   ],
 }

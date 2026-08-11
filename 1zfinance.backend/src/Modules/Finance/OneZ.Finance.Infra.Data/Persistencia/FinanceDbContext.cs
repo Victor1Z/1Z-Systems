@@ -41,6 +41,12 @@ public class FinanceDbContext(DbContextOptions<FinanceDbContext> opcoes, IUsuari
 
     public DbSet<MetaFinanceira> MetasFinanceiras => Set<MetaFinanceira>();
 
+    public DbSet<ImportacaoDeExtrato> ImportacoesDeExtrato => Set<ImportacaoDeExtrato>();
+
+    public DbSet<ItemDeImportacao> ItensDeImportacao => Set<ItemDeImportacao>();
+
+    public DbSet<RegraDeImportacao> RegrasDeImportacao => Set<RegraDeImportacao>();
+
     protected override void ConfigureConventions(ModelConfigurationBuilder construtor)
     {
         // D-014: DECIMAL(18,2) em todo valor monetário.
@@ -134,5 +140,18 @@ public class FinanceDbContext(DbContextOptions<FinanceDbContext> opcoes, IUsuari
 
         construtor.Entity<TransacaoAnexo>().HasQueryFilter(
             anexo => (UsuarioAtualId == null || anexo.Transacao.UsuarioId == UsuarioAtualId) && !anexo.Transacao.Excluido);
+
+        construtor.Entity<ImportacaoDeExtrato>().HasQueryFilter(
+            importacao => UsuarioAtualId == null || importacao.UsuarioId == UsuarioAtualId);
+
+        construtor.Entity<ItemDeImportacao>().HasQueryFilter(
+            item => UsuarioAtualId == null || item.Importacao!.UsuarioId == UsuarioAtualId);
+
+        // Único filtro do módulo que não é "só o que é meu": a tabela de regras guarda os dois
+        // escopos (ver RegraDeImportacao), e o catálogo global — usuario_id nulo — é justamente o
+        // que precisa ser visível para todo mundo. O isolamento continua íntegro porque regra de
+        // um usuário permanece invisível para outro; o que se abre é apenas o que não é de ninguém.
+        construtor.Entity<RegraDeImportacao>().HasQueryFilter(
+            regra => UsuarioAtualId == null || regra.UsuarioId == null || regra.UsuarioId == UsuarioAtualId);
     }
 }

@@ -104,6 +104,9 @@ public class TransacaoConfiguracao : IEntityTypeConfiguration<Transacao>
         construtor.Property(transacao => transacao.Observacao).HasColumnType("text");
         construtor.Property(transacao => transacao.MotivoExclusao).HasColumnType("text");
 
+        // FITID do extrato. 255 é o teto do campo na especificação OFX; o Nubank usa UUID.
+        construtor.Property(transacao => transacao.IdentificadorExterno).HasMaxLength(255);
+
         construtor.Property(transacao => transacao.Essencial).HasDefaultValue(false);
         construtor.Property(transacao => transacao.Fixo).HasDefaultValue(false);
         construtor.Property(transacao => transacao.EntraNoOrcamento).HasDefaultValue(true);
@@ -151,6 +154,15 @@ public class TransacaoConfiguracao : IEntityTypeConfiguration<Transacao>
             .OnDelete(DeleteBehavior.Restrict)
             .HasConstraintName("fk_transacao_recorrencia");
 
+        // Lote que originou o lançamento. Sem navegação no domínio — a Transacao não precisa
+        // conhecer a importação para nada, só ser rastreável até ela. Restrict pelo mesmo motivo
+        // das demais origens: apagar o histórico de importação não pode levar lançamento junto.
+        construtor.HasOne<ImportacaoDeExtrato>()
+            .WithMany()
+            .HasForeignKey(transacao => transacao.ImportacaoId)
+            .OnDelete(DeleteBehavior.Restrict)
+            .HasConstraintName("fk_transacao_importacao");
+
         construtor.HasMany(transacao => transacao.Anexos)
             .WithOne(anexo => anexo.Transacao)
             .HasForeignKey(anexo => anexo.TransacaoId)
@@ -190,6 +202,24 @@ public class TransacaoConfiguracao : IEntityTypeConfiguration<Transacao>
         construtor.HasIndex(transacao => transacao.ParcelamentoId)
             .HasFilter("parcelamento_id IS NOT NULL")
             .HasDatabaseName("ix_transacao_parcelamento");
+
+        // Deduplicação da importação de extrato (Campo 7 da análise): a chave é ContaId + FITID.
+        // Único e **filtrado**, exatamente como ux_recorrencia_ocorrencia — e pelo mesmo motivo:
+        // é o banco, e não a consulta prévia, que garante que reimportar o mesmo extrato não
+        // duplica lançamento. Sem ele, dois envios simultâneos passariam pela verificação de
+        // duplicidade ao mesmo tempo e ambos gravariam.
+        //
+        // Deliberadamente **não** exclui transação apagada logicamente: o FITID dela continua
+        // ocupando a chave, e é o que impede uma linha excluída de propósito de voltar no próximo
+        // import como se fosse novidade.
+        construtor.HasIndex(transacao => new { transacao.ContaId, transacao.IdentificadorExterno })
+            .IsUnique()
+            .HasFilter("identificador_externo IS NOT NULL")
+            .HasDatabaseName("ux_transacao_identificador_externo");
+
+        construtor.HasIndex(transacao => transacao.ImportacaoId)
+            .HasFilter("importacao_id IS NOT NULL")
+            .HasDatabaseName("ix_transacao_importacao");
 
         construtor.Ignore(transacao => transacao.Eventos);
         construtor.Ignore(transacao => transacao.EhTransferencia);
