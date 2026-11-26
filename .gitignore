@@ -17,3 +17,7 @@ Thumbs.db
 .idea/
 .vscode/*
 !.vscode/extensions.json
+
+# Grafo de conhecimento do graphify — gerado localmente, não versionar.
+# O AGENTS.md (instruções) é versionado; graphify-out/ é só desta máquina.
+graphify-out/
